@@ -2,7 +2,7 @@
 
 - 状态：已批准（2026-12-07，用户确认）
 - 日期：2026-12-07
-- 仓库：https://github.com/Minus77/pstack-dsh
+- 仓库：https://github.com/Minus77/dsh-pstack
 - 方向：方案 B —— 独立重做（不引用 `aa2246740/pstack-dsh` 的代码或文案）
 - 来源：`backnotprop/pstack`（`cursor/plugins/pstack` 的镜像）v0.15.51，MIT © Lauren Tan
 
@@ -22,7 +22,7 @@ pstack 是 poteto 的一套"反 slop"工程纪律：60 个技能、22 个 playbo
 4. 每个角色的模型/推理档位沿用 pstack 机制，配置改为 DSH 词汇（`provider/model + reasoning_effort`），默认 `inherit-parent`，无多 provider 时自动降级。
 5. 上游变更可检测：`scripts/upstream-report.mjs` 输出自基线以来的逐文件变更；`port/port-map.md` 记录改动映射。
 6. Cursor 残留可验证：`scripts/lint-no-cursor-terms.mjs` 作为门禁。
-7. 一条命令安装（`plugin_manager install_bundle` 指向本地目录，或 DSH 插件管理器输入 `github:Minus77/pstack-dsh#v0.1.0`），无需构建步骤。
+7. 一条命令安装（`plugin_manager install_bundle` 指向本地目录，或 DSH 插件管理器输入 `github:Minus77/dsh-pstack#v0.1.0`），无需构建步骤。
 
 ### 非目标
 

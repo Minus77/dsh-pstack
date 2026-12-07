@@ -55,14 +55,14 @@ supported.
 Local directory:
 
 ```sh
-git clone https://github.com/Minus77/pstack-dsh.git
+git clone https://github.com/Minus77/dsh-pstack.git
 # DSH -> Settings -> Plugins -> Add plugin -> pick the pstack-dsh directory
 ```
 
 GitHub tag:
 
 ```text
-github:Minus77/pstack-dsh#v0.1.0
+github:Minus77/dsh-pstack#v0.1.0
 ```
 
 There is no npm release: the `pstack-dsh` name belongs to another community

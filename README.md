@@ -41,14 +41,14 @@ Web 或 Desktop profile（headless profile 没有 agent preset 服务，不适�
 方式一，插件管理器安装本地目录：
 
 ```sh
-git clone https://github.com/Minus77/pstack-dsh.git
+git clone https://github.com/Minus77/dsh-pstack.git
 # DSH → 设置 → 插件 → 添加插件 → 选择 pstack-dsh 目录
 ```
 
 方式二，插件管理器输入 GitHub 地址（需要该 tag 存在）：
 
 ```text
-github:Minus77/pstack-dsh#v0.1.0
+github:Minus77/dsh-pstack#v0.1.0
 ```
 
 不要发布到 npm：`pstack-dsh` 这个名字已被另一个社区移植占用，本包

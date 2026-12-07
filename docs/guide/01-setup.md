@@ -8,7 +8,7 @@ Open **Settings** > **Plugins** > **Add plugin** in DeepSeek Harness and give it
 
 ```text
 /path/to/pstack-dsh
-github:Minus77/pstack-dsh#v0.1.0
+github:Minus77/dsh-pstack#v0.1.0
 ```
 
 There is no build step and no npm release, so nothing else has to be installed first. The bundle needs a Web or Desktop profile, because a headless profile has no agent-preset service to run its subagents.

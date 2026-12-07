@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Workers never run git; the lead commits and pushes each batch.
 
-**Goal:** Port poteto's pstack (60 skills, 22 playbooks, 24 principles) to a DSH-native bundle `@minus77/pstack-dsh`, pushed to `github.com/Minus77/pstack-dsh` in 12 batches.
+**Goal:** Port poteto's pstack (60 skills, 22 playbooks, 24 principles) to a DSH-native bundle `@minus77/pstack-dsh`, pushed to `github.com/Minus77/dsh-pstack` in 12 batches.
 
 **Architecture:** A host-level skill provider registers pstack's `skills/` tree on `ctx.skills`; a host-level `pstack_agent` tool selects one of two agent presets (`pstack-poteto-agent`, `pstack-comment-sicko`); skill bodies are rewritten against the contract in `docs/harness/dsh.md`; lint/verify/compat scripts gate every batch.
 
@@ -162,7 +162,7 @@
 
 **Steps:**
 
-- [ ] Bilingual README: what it is, credits (Lauren Tan, backnotprop mirror), install via local dir and `github:Minus77/pstack-dsh#v0.1.0`, the 19/40 invocation policy, `pstack_agent` + presets, model settings, sync/report, license.
+- [ ] Bilingual README: what it is, credits (Lauren Tan, backnotprop mirror), install via local dir and `github:Minus77/dsh-pstack#v0.1.0`, the 19/40 invocation policy, `pstack_agent` + presets, model settings, sync/report, license.
 - [ ] NOTICE: upstream MIT, mirror chain, "independent port; aa2246740/pstack-dsh consulted only as prior-art facts, no code copied".
 - [ ] CHANGELOG v0.1.0; tag `v0.1.0`; commit `docs: bilingual README, NOTICE, CHANGELOG; v0.1.0`; push + push tag.
 - [ ] Final verification: `npm run check`, `git status` clean, `git log --oneline` shows 12 batches, tag points at HEAD.

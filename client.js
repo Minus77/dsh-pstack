@@ -30,8 +30,13 @@ window.__ModuleLoader__.load({
         'phase.execute': 'Execute',
         'phase.verify': 'Verify',
         'phase.ship': 'Ship',
+        'phase.trigger.desc': '/poteto-mode',
+        'phase.playbook.desc': '22 playbooks',
+        'phase.execute.desc': 'steps + pstack_agent',
+        'phase.verify.desc': 'tests · review · benchmark',
+        'phase.ship.desc': 'PR · merge',
         'steps.title': 'Playbook steps',
-        'steps.empty': 'No steps yet. Run /poteto-mode with a task; the mode copies the playbook steps into the todo list and they appear here.',
+        'steps.empty': 'No playbook steps yet. Steps appear here once /poteto-mode copies the playbook into the todo list.',
         'steps.done': 'done',
         'steps.current': 'current step',
         'agents.title': 'Agent formation',
@@ -47,7 +52,13 @@ window.__ModuleLoader__.load({
         'data.turns': 'Turns / steps',
         'data.llm': 'Model time',
         'data.tools': 'Tool time',
+        'data.turnsUnit': 'turns',
+        'data.stepsUnit': 'steps',
+        'verify.title': 'Verification gates',
+        'verify.empty': 'No verification step in the current playbook yet.',
         'empty.mode': 'pstack is not running',
+        'empty.run': 'Start it with',
+        'agents.children': 'subagents',
         'hint': 'Data reads this Session’s durable projections; nothing here is written back.'
       },
       zh: {
@@ -61,8 +72,13 @@ window.__ModuleLoader__.load({
         'phase.execute': '执行',
         'phase.verify': '验证',
         'phase.ship': '交付',
+        'phase.trigger.desc': '/poteto-mode',
+        'phase.playbook.desc': '22 个玩法',
+        'phase.execute.desc': '步骤 + 子代理',
+        'phase.verify.desc': '测试 · 评审 · 基准',
+        'phase.ship.desc': 'PR · 合并',
         'steps.title': 'Playbook 步骤',
-        'steps.empty': '还没有步骤。用 /poteto-mode 带上任务启动；模式会把 playbook 步骤写进 todo 列表，这里随即出现。',
+        'steps.empty': '还没有 playbook 步骤。用 /poteto-mode 启动后，步骤会写进 todo 列表并出现在这里。',
         'steps.done': '已完成',
         'steps.current': '当前步骤',
         'agents.title': 'Agent 编队',
@@ -78,7 +94,13 @@ window.__ModuleLoader__.load({
         'data.turns': '轮次 / 步骤',
         'data.llm': '模型耗时',
         'data.tools': '工具耗时',
+        'data.turnsUnit': '轮',
+        'data.stepsUnit': '步',
+        'verify.title': '验证门禁',
+        'verify.empty': '当前 playbook 还没有验证步骤。',
         'empty.mode': 'pstack 尚未启动',
+        'empty.run': '输入',
+        'agents.children': '个子代理',
         'hint': '数据来自本会话的持久 projection，这里不写回任何状态。'
       }
     }
@@ -91,16 +113,25 @@ window.__ModuleLoader__.load({
       root: {
         display: 'flex',
         flexDirection: 'column',
-        gap: 14,
         height: '100%',
-        overflow: 'auto',
-        padding: '18px 20px 24px',
+        minHeight: 0,
+        overflow: 'hidden',
         background: 'var(--dsw-alias-bg-base)',
         color: 'var(--dsw-alias-label-primary)',
         fontFamily: 'var(--dsw-font-family)',
         fontSize: 13,
         lineHeight: 1.5,
         boxSizing: 'border-box'
+      },
+      scroll: {
+        flex: 1,
+        minHeight: 0,
+        overflow: 'auto',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 14,
+        padding: '18px 20px',
+        paddingBottom: 'calc(var(--dsh-composer-height, 152px) + 28px)'
       },
       header: {
         display: 'flex',
@@ -140,7 +171,9 @@ window.__ModuleLoader__.load({
         minWidth: 0,
         opacity: active || done ? 1 : 0.62
       }),
+      phaseLabelRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
       phaseLabel: { fontSize: 12, fontWeight: 600 },
+      phaseDesc: { fontSize: 11, color: 'var(--dsw-alias-label-caption)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
       grid: {
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1.35fr) minmax(0, 1fr)',
@@ -202,7 +235,20 @@ window.__ModuleLoader__.load({
       },
       agentName: { fontSize: 12.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
       agentMeta: { fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)', marginTop: 1 },
-      tileGrid: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 },
+      metrics: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'baseline',
+        gap: '7px 18px',
+        padding: '9px 13px',
+        border: '1px solid var(--dsw-alias-border-l1)',
+        borderRadius: 'var(--dsw-radius-md)',
+        background: 'var(--dsw-alias-bg-layer-1)'
+      },
+      metric: { display: 'inline-flex', alignItems: 'baseline', gap: 6, minWidth: 0 },
+      metricLabel: { fontSize: 11, color: 'var(--dsw-alias-label-tertiary)' },
+      metricValue: { fontSize: 12.5, fontWeight: 650, fontVariantNumeric: 'tabular-nums' },
+      metricSub: { fontSize: 11, color: 'var(--dsw-alias-label-caption)', fontVariantNumeric: 'tabular-nums' },
       tile: {
         border: '1px solid var(--dsw-alias-border-l1)',
         borderRadius: 'var(--dsw-radius-md)',
@@ -249,13 +295,18 @@ window.__ModuleLoader__.load({
     }
 
     function statusDot(status) {
-      if (status === 'in_progress') return css.dot('var(--dsw-alias-brand-primary)')
-      if (status === 'completed') return css.dot('var(--dsw-alias-state-success-primary)')
-      return css.dot('var(--dsw-alias-state-idle-primary)')
+      const background = status === 'in_progress'
+        ? 'var(--dsw-alias-brand-primary)'
+        : status === 'completed'
+          ? 'var(--dsw-alias-state-success-primary)'
+          : 'var(--dsw-alias-state-idle-primary)'
+      return h('span', {
+        style: { width: 7, height: 7, borderRadius: 999, background, display: 'inline-block', marginTop: 5 }
+      })
     }
 
     function derivePhase(todos) {
-      if (!Array.isArray(todos) || todos.length === 0) return 0
+      if (!Array.isArray(todos) || todos.length === 0) return -1
       const done = todos.filter(item => item && item.status === 'completed').length
       if (done === todos.length) return 4
       const current = todos.find(item => item && item.status === 'in_progress') ?? todos.find(item => item && item.status === 'pending')
@@ -271,9 +322,12 @@ window.__ModuleLoader__.load({
         const isDone = index < active || (index === 4 && active === 4)
         const isActive = index === active && active < 4
         return h('div', { key: phase, style: css.phase(isActive, isDone) }, [
-          h('div', { key: 'l', style: css.phaseLabel }, t(`phase.${phase}`)),
-          h('div', { key: 'v', style: { fontSize: 11, color: isDone ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-label-tertiary)' } },
-            isDone ? '✓' : isActive ? '●' : '○')
+          h('div', { key: 'r', style: css.phaseLabelRow }, [
+            h('span', { key: 'l', style: css.phaseLabel }, t(`phase.${phase}`)),
+            h('span', { key: 'v', style: { fontSize: 11, color: isDone ? 'var(--dsw-alias-state-success-primary)' : isActive ? 'var(--dsw-alias-brand-primary)' : 'var(--dsw-alias-label-tertiary)' } },
+              isDone ? '✓' : isActive ? '●' : '○')
+          ]),
+          h('div', { key: 'd', style: css.phaseDesc }, t(`phase.${phase}.desc`))
         ])
       }))
     }
@@ -291,31 +345,29 @@ window.__ModuleLoader__.load({
           ? h('p', { key: 'e', style: { margin: '4px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, t('steps.empty'))
           : h('div', { key: 'l', style: css.stepList }, todos.map((item, index) =>
               h('div', { key: `${index}-${item.content ?? ''}`.slice(0, 120), style: css.step(item.status) }, [
-                h('span', { key: 'd', style: { paddingTop: 4 }, children: statusDot(item.status) }),
+                statusDot(item.status),
                 h('span', { key: 'c', style: css.stepText(item.status) }, String(item.content ?? ''))
               ])))
       ])
     }
 
-    function AgentCard({ sessionEntry, parentTitle, t }) {
-      const running = Boolean(sessionEntry && sessionEntry.running)
-      const name = sessionEntry?.title || (sessionEntry && `agent ${String(sessionEntry.sessionId).slice(0, 8)}`) || 'agent'
+    function AgentCard({ name, sub, running, tokens, t }) {
       return h('div', { style: css.agentRow }, [
         h('div', { key: 'l', style: { minWidth: 0 } }, [
           h('div', { key: 'n', style: css.agentName }, name),
-          h('div', { key: 'm', style: css.agentMeta }, [
-            sessionEntry?.origin === 'subagent' ? 'pstack_agent · ' : '',
-            running ? t('agents.running') : t('agents.done')
-          ].join(''))
+          h('div', { key: 'm', style: css.agentMeta }, sub)
         ]),
-        h('span', { key: 's', style: css.status }, [
-          h('span', { key: 'd', style: css.dot(running ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-idle-primary)') }),
-          running ? t('agents.running') : t('agents.done')
+        h('div', { key: 'r', style: { display: 'flex', alignItems: 'center', gap: 8, flex: 'none' } }, [
+          tokens && tokens !== '0' ? h('span', { key: 'tk', style: css.cardMeta }, `${tokens} ${t('agents.tokens')}`) : null,
+          h('span', { key: 's', style: css.status }, [
+            h('span', { key: 'd', style: css.dot(running ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-idle-primary)') }),
+            running ? t('agents.running') : t('agents.done')
+          ])
         ])
       ])
     }
 
-    function DataCard({ stats, usage, pressure, breakdown, t }) {
+    function buildTiles(stats, usage, pressure, breakdown, t) {
       const contextTokens = pressure?.projectedTokens ?? pressure?.pressureTokens
       const capacity = pressure?.contextWindow
       const contextLabel = typeof contextTokens === 'number'
@@ -326,9 +378,9 @@ window.__ModuleLoader__.load({
       const composition = breakdown
         ? `${fmtTokens(breakdown.systemTokens)} sys · ${fmtTokens(breakdown.toolsTokens)} tools · ${fmtTokens(breakdown.messageTokens)} msgs`
         : ''
-      const tiles = [
+      return [
         { key: 'ctx', label: t('data.context'), value: contextLabel, sub: composition },
-        { key: 'out', label: t('data.output'), value: fmtTokens(usage?.outputTokens), sub: '' },
+        { key: 'out', label: t('data.output'), value: fmtTokens(usage?.outputTokens), sub: usage ? 'output' : '' },
         { key: 'in', label: t('data.input'), value: fmtTokens(
             (usage?.uncachedInputTokens ?? 0) + (usage?.cacheReadTokens ?? 0) + (usage?.cacheWriteTokens ?? 0)),
           sub: usage ? `${fmtTokens(usage.cacheReadTokens)} cache read` : '' },
@@ -336,14 +388,31 @@ window.__ModuleLoader__.load({
         { key: 'llm', label: t('data.llm'), value: fmtMs(stats?.llmMs), sub: stats?.ttftSteps ? `ttft ${fmtMs(stats.ttftMs / Math.max(1, stats.ttftSteps))}` : '' },
         { key: 'tools', label: t('data.tools'), value: fmtMs(stats?.toolMs), sub: stats?.decodeTokens ? `${fmtTokens(stats.decodeTokens)} decoded` : '' }
       ]
-      return h('section', { style: css.card }, [
-        h('div', { key: 'h', style: css.cardTitleRow }, h('span', { style: css.cardTitle }, t('data.title'))),
-        h('div', { key: 'g', style: css.tileGrid }, tiles.map(tile =>
-          h('div', { key: tile.key, style: css.tile }, [
-            h('div', { key: 'l', style: css.tileLabel }, tile.label),
-            h('div', { key: 'v', style: css.tileValue }, tile.value),
-            tile.sub ? h('div', { key: 's', style: css.tileSub }, tile.sub) : null
+    }
+
+    function MetricsBar({ stats, usage, pressure, breakdown, t }) {
+      return h('div', { style: css.metrics, role: 'group', 'aria-label': t('data.title') },
+        buildTiles(stats, usage, pressure, breakdown, t).map(tile =>
+          h('div', { key: tile.key, style: css.metric, title: tile.sub || undefined }, [
+            h('span', { key: 'l', style: css.metricLabel }, tile.label),
+            h('span', { key: 'v', style: css.metricValue }, tile.value)
           ])))
+    }
+
+    function VerifyCard({ todos, t }) {
+      const gates = todos.filter(item => item && typeof item.content === 'string' && VERIFY_WORDS.test(item.content))
+      return h('section', { style: css.card }, [
+        h('div', { key: 'h', style: css.cardTitleRow }, [
+          h('span', { key: 't', style: css.cardTitle }, t('verify.title')),
+          h('span', { key: 'm', style: css.cardMeta }, `${gates.filter(g => g.status === 'completed').length} / ${gates.length}`)
+        ]),
+        gates.length === 0
+          ? h('p', { key: 'e', style: { margin: '2px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, t('verify.empty'))
+          : h('div', { key: 'l', style: css.stepList }, gates.map((item, index) =>
+              h('div', { key: `${index}-${item.content}`.slice(0, 120), style: css.step(item.status) }, [
+                statusDot(item.status),
+                h('span', { key: 'c', style: css.stepText(item.status) }, item.content)
+              ])))
       ])
     }
 
@@ -385,13 +454,24 @@ window.__ModuleLoader__.load({
         for (const entry of entries) map.set(String(entry.sessionId), entry)
         return map
       }, [entries])
-      const children = catalog
-        .map(entry => byId.get(String(entry.id)) ?? { sessionId: entry.id, title: entry.label || entry.name, origin: 'subagent' })
-        .filter(Boolean)
+      const children = catalog.map(entry => {
+        const id = String(entry.id)
+        const listEntry = byId.get(id)
+        const projections = listSnapshot?.projectionsBySession?.[id]?.values
+        return {
+          id,
+          label: entry.label || entry.name,
+          title: listEntry?.title,
+          running: Boolean(listEntry?.running),
+          outputTokens: projections?.tokenUsage?.outputTokens
+        }
+      })
       const parentEntry = entries.find(entry => String(entry.sessionId) === String(props.sessionId))
+      const parentTitle = parentEntry?.title || t('agents.parent')
       const runningChildren = children.filter(child => child.running).length
 
-      return h('div', { style: css.root }, [
+      return h('div', { style: css.root, 'data-conversation-composer-overlay': '' }, [
+        h('div', { key: 'scroll', style: css.scroll }, [
         h('header', { key: 'h', style: css.header }, [
           h('div', { key: 'l' }, [
             h('div', { key: 't', style: css.titleRow }, [
@@ -404,35 +484,48 @@ window.__ModuleLoader__.load({
             h('div', { key: 's', style: css.subtitle }, t('subtitle'))
           ]),
           h('div', { key: 'r', style: { display: 'flex', gap: 8, flexWrap: 'wrap' } }, [
-            h('span', { key: 'agents', style: css.status }, `${t('agents.title')} ${children.length}`),
-            h('span', { key: 'run', style: css.status }, `${t('agents.running')} ${runningChildren}`)
+            h('span', { key: 'agents', style: css.status }, `${children.length} ${t('agents.children')}`),
+            runningChildren > 0
+              ? h('span', { key: 'run', style: css.status }, `${runningChildren} ${t('agents.running')}`)
+              : null
           ])
         ]),
         h(PhaseRail, { key: 'rail', todos, t }),
+        h(MetricsBar, { key: 'data', stats, usage, pressure, breakdown, t }),
         h('div', { key: 'grid', style: css.grid }, [
           h(StepsCard, { key: 'steps', todos, t }),
           h('div', { key: 'right', style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } }, [
             h('section', { key: 'agents', style: css.card }, [
               h('div', { key: 'h', style: css.cardTitleRow }, [
                 h('span', { key: 't', style: css.cardTitle }, t('agents.title')),
-                h('span', { key: 'm', style: css.cardMeta }, `${children.length} child` + (children.length === 1 ? '' : 'ren'))
+                h('span', { key: 'm', style: css.cardMeta }, `${children.length} ${t('agents.children')}`)
               ]),
-              h(AgentCard, { key: 'parent', sessionEntry: parentEntry, t }),
+              h(AgentCard, { key: 'parent', name: parentTitle, sub: t('agents.parent'), running, tokens: fmtTokens(usage?.outputTokens), t }),
               children.length === 0
                 ? h('p', { key: 'e', style: { margin: '2px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, t('agents.empty'))
-                : children.map((child, index) => h(AgentCard, { key: `${child.sessionId}-${index}`, sessionEntry: child, t }))
+                : children.map((child, index) => h(AgentCard, {
+                    key: `${child.id}-${index}`,
+                    name: child.label || child.title || `agent ${child.id.slice(0, 8)}`,
+                    sub: 'pstack_agent',
+                    running: child.running,
+                    tokens: fmtTokens(child.outputTokens),
+                    t
+                  }))
             ]),
-            h(DataCard, { key: 'data', stats, usage, pressure, breakdown, t })
+            h(VerifyCard, { key: 'verify', todos, t })
           ])
         ]),
         todos.length === 0
           ? h('div', { key: 'empty', style: css.emptyBox }, [
               h('div', { key: 't', style: { fontWeight: 650 } }, t('empty.mode')),
-              h('div', { key: 'b', style: { color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } },
-                h('span', null, t('steps.empty')))
+              h('div', { key: 'b', style: { color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, [
+                `${t('empty.run')} `,
+                h('code', { key: 'c', style: css.code }, '/poteto-mode <task>')
+              ])
             ])
           : null,
         h('div', { key: 'hint', style: css.hint }, t('hint'))
+        ])
       ])
     }
 

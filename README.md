@@ -24,7 +24,7 @@ Markdown 写成，没有运行时代码。它原本按 Cursor 的工具、模型
 
 ## pstack Tab（执行视图）
 
-安装 bundle 后，每个会话的标签栏会多一个 **pstack** 页（与「对话 / 轨迹 / 上下文 / 编队」并列）：
+只有当某个会话真正用上了 pstack 之后，它才会多一个 **pstack** 标签页（与「对话 / 轨迹 / 上下文 / 编队」并列）；没用过 pstack 的会话标签栏保持原样。触发方式包括输入 `/poteto-mode`（或任意 pstack 技能）、模型通过 `skill` 工具加载 pstack 技能、或调用 `pstack_agent`。第一次触发后标签立即出现，并在该会话内保持存在；切到没用过 pstack 的会话时标签会消失。
 
 - **流程轨**：触发 → 选 playbook → 执行 → 验证 → 交付，高亮当前阶段。
 - **Playbook 步骤**：从 `todos` projection 读取，显示进度条、当前步骤与完成状态。
@@ -34,6 +34,11 @@ Markdown 写成，没有运行时代码。它原本按 Cursor 的工具、模型
 页面只读：数据全部来自 DSH 的 session projection（`todos`、`subagentCatalog`、`sessionStats`、`tokenUsage`、`contextPressure`、`contextBreakdown`），不写回任何状态。数据为空时会提示用 `/poteto-mode` 启动。
 
 ![pstack tab](docs/ui/pstack-tab.png)
+
+对比：没用过 pstack 的会话（左）不显示标签；用过之后（右）出现 pstack 页。
+
+![pstack tab hidden on a plain session](docs/ui/tab-hidden.png)
+![pstack tab visible after /poteto-mode](docs/ui/tab-visible.png)
 
 详细说明（数据来源、空状态、限制）见 [docs/ui-tab.md](docs/ui-tab.md)。
 

@@ -30,8 +30,12 @@ The strategy, quality bar, and playbook steps are unchanged.
 
 ## The pstack tab
 
-After installing the bundle, every conversation gains a **pstack** tab beside
-Chat / Trajectory / Context / Formation:
+A conversation gains the **pstack** tab only after it has actually used pstack —
+by running `/poteto-mode` (or any pstack skill), by the model loading a pstack
+skill through the `skill` tool, or by calling `pstack_agent`. Sessions that never
+touch pstack keep their normal tab bar. The tab appears on first use, stays for
+that conversation, and disappears when you switch to a session that never used
+pstack.
 
 - **Phase rail**: Trigger -> Playbook -> Execute -> Verify -> Ship, with the
   current phase highlighted.
@@ -47,6 +51,11 @@ The tab is read-only: every number comes from DSH session projections
 `contextBreakdown`) and nothing is written back.
 
 ![pstack tab](docs/ui/pstack-tab.png)
+
+Left: a session that never used pstack has no tab. Right: the tab after `/poteto-mode`.
+
+![hidden on a plain session](docs/ui/tab-hidden.png)
+![visible after /poteto-mode](docs/ui/tab-visible.png)
 
 See [docs/ui-tab.md](docs/ui-tab.md) for data sources, the empty state, and
 limits.

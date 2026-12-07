@@ -14,6 +14,29 @@ session state, and never calls a model.
 
 *Screenshot: demo data, captured while the view was under development.*
 
+## When it appears
+
+The tab is hidden until the conversation it would describe has used pstack. A
+Host projection (`pstackActivity`) folds the durable log for three signals:
+
+1. a direct human prompt that starts with a pstack slash command
+   (`/poteto-mode`, `/how`, `/why`, …);
+2. a `skill` tool call naming one of this package's skills;
+3. a `pstack_agent` tool call.
+
+Synthetic contexts (skill catalogs, injected skill bodies, runtime notices) are
+ignored, so a session that merely contains the words "pstack" or a slash-like
+path does not light up. Once true the flag stays true for that Session, so the
+tab survives reloads and session switches.
+
+The browser registers the `conversation.view` entry lazily: it is added while
+the main-view Session reports `pstackActivity.active` and removed otherwise.
+Switching to a conversation that never used pstack therefore removes the tab;
+switching back restores it.
+
+![hidden on a plain session](ui/tab-hidden.png)
+![visible after /poteto-mode](ui/tab-visible.png)
+
 ## What it shows
 
 | Region | Source | Meaning |

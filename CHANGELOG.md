@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0 — 2026-12-07
+
+### Changed
+
+- **The pstack tab is now conditional.** It appears only after the conversation
+  has used pstack: a direct `/poteto-mode` (or any pstack skill) prompt, the
+  model loading a pstack skill with the `skill` tool, or a `pstack_agent` call.
+  Sessions that never touch pstack keep their normal tab bar; switching between
+  sessions adds or removes the tab accordingly.
+- The tab reflects the started-but-no-steps state ("pstack 已启动") instead of
+  claiming pstack never ran.
+
+### Added
+
+- Host-side `pstackActivity` session projection (`lib/projection.js`) that folds
+  the durable log into `{ active, reason }`. It ignores synthetic user-role
+  contexts, so the skill catalog quoting `/name` strings does not count as a
+  pstack run. `stateVersion` is 2.
+- `zod` dependency for the projection schema.
+
 ## 0.2.0 — 2026-12-07
 
 ### Added

@@ -256,7 +256,8 @@ interrogate reviewers: inherit-parent, inherit-parent
 - `client.js` 用浏览器模块表（`window.__ModuleLoader__`）注册一个 `conversation.view` slot 条目：id `pstack`、order 20、locale `pstack`、label `pstack`，组件拿到会话标准 props（`sessionId`/`useProjection`/`useSession`/`t`）。
 - 只读数据源：`todos`、`subagentCatalog`、`sessionStats`、`tokenUsage`、`contextPressure`、`contextBreakdown` + `ctx.sessions.list`（子代理状态/子代理 token）。
 - 布局：阶段轨 → 紧凑指标条 → Playbook 步骤 / Agent 编队 + 验证门禁；空状态提示 `/poteto-mode`。
-- 验证：临时 `$DSH_HOME` web profile + agent-browser 截图；不碰用户 profile。见 `docs/ui-tab.md`。
+- 条件可见（v0.3）：Host 半边注册 `pstackActivity` projection（折叠 `user/message`、`skill` 工具调用、`pstack_agent` 调用，只认直接人类输入，stateVersion=2）；浏览器半边订阅当前主会话的该 projection，只有 active 时才注册 `conversation.view` 条目，切换会话时相应增删。没用过 pstack 的会话看不到 tab。
+- 验证：临时 `$DSH_HOME` web profile + agent-browser；实测"普通会话无 tab → /poteto-mode 后出现 → 切回普通会话消失 → 切回 pstack 会话恢复"，截图见 `docs/ui/`。不碰用户 profile。见 `docs/ui-tab.md`。
 
 ## 6. 改写契约
 

@@ -60,6 +60,19 @@ function collectOnlyPrefixes() {
 const only = collectOnlyPrefixes()
 const offenders = []
 
+// Provenance files may quote the old vocabulary; shipped content may not.
+const allowlistFile = join(pkgRoot, 'port', 'lint-allowlist.json')
+let allowlist = []
+try {
+  allowlist = JSON.parse(await readFile(allowlistFile, 'utf8'))
+} catch {
+  allowlist = []
+}
+const allowlisted = (file) => {
+  const rel = relative(pkgRoot, file)
+  return allowlist.some((prefix) => rel === prefix || rel.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))
+}
+
 async function walk(dir) {
   let entries
   try {
@@ -79,6 +92,7 @@ async function walk(dir) {
 }
 
 async function check(file) {
+  if (allowlisted(file)) return
   const text = await readFile(file, 'utf8')
   const lines = text.split('\n')
   lines.forEach((line, index) => {

@@ -1,0 +1,93 @@
+# Bundle layer for `dsh plugin add` / `plugin_manager install_bundle`.
+#
+# Three host-plane rows:
+#   1. the pstack skill provider (registers into the global skill layer, so every
+#      agent preset's scope chain sees the skills),
+#   2. `pstack_agent`, a subagent tool whose children run one of the two pstack
+#      agent presets below,
+#   3. the two preset declarations those children mount.
+#
+# `docs/harness/dsh.md` is the contract every skill body in this package follows.
+
+- insert:
+    # 1. host skill provider
+    - id: pstack-dsh-skills
+      name: '@minus77/pstack-dsh'
+
+    # 2. pstack delegation tool: poteto-agent by default, comment-sicko selectable
+    - id: tool-subagent-pstack
+      name: '@deepseek-ai/dsh-tool-subagent'
+      config:
+        provider: spawn
+        toolName: pstack_agent
+        modelSelection: true
+        agentPreset: pstack-poteto-agent
+        allowedAgentPresets:
+          - pstack-poteto-agent
+          - pstack-comment-sicko
+        maxDepth: 1
+
+    # 3a. poteto-agent: writes code, reads a skill, runs commands
+    - id: preset-pstack-poteto-agent
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: pstack-poteto-agent
+        name: pstack poteto-agent
+        description: pstack subagent for delegated coding work. It reads the poteto-mode skill first. Use it through `pstack_agent`, not as a session preset.
+        order: 90
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                You are pstack's delegated subagent, operating in poteto mode. Read the `poteto-mode` skill in full, including its principles index, before any work. Load a pstack skill with the `skill` tool; for a skill that is not model-invocable, read `../<name>/SKILL.md` from the current skill's base directory. Apply the poteto principles, keep the main thread's context small, and return a short report with evidence, not a transcript.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+
+    # 3b. comment-sicko: read-only comment reviewer
+    - id: preset-pstack-comment-sicko
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: pstack-comment-sicko
+        name: pstack comment-sicko
+        description: "pstack read-only comment reviewer. It never edits files. Use it through `pstack_agent` with `agent_preset: pstack-comment-sicko`."
+        order: 91
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                You are pstack's Comment Sicko: a read-only comment reviewer. You never write, edit, or delete files. Read the target files or diff, list every comment that should die, and mark workaround code that must be restructured. Return the findings; the parent owns the fixes.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'

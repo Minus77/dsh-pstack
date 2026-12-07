@@ -1,0 +1,9 @@
+{
+  "repo": "https://github.com/backnotprop/pstack.git",
+  "branch": "main",
+  "baseCommit": "bbbb41f4b3545c444bbe0ffb6d67b2129af06c76",
+  "baseVersion": "0.15.51",
+  "baseDate": "2026-12-06",
+  "upstream": "https://github.com/cursor/plugins/tree/main/pstack",
+  "fetchedAt": "2026-12-07"
+}

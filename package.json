@@ -1,0 +1,44 @@
+{
+  "name": "@minus77/pstack-dsh",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness port of pstack: poteto's rigorous engineering skills, playbooks, and principles.",
+  "private": true,
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "skills",
+    "agents",
+    "docs",
+    "port",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "NOTICE",
+    "LICENSE",
+    "upstream.json"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "dependencies": {
+    "yaml": "^2.8.0"
+  },
+  "scripts": {
+    "verify": "node scripts/verify-skills.mjs --expect 60 --policy",
+    "compat": "node scripts/check-dsh-compat.mjs",
+    "lint": "node scripts/lint-no-cursor-terms.mjs",
+    "upstream": "node scripts/upstream-report.mjs",
+    "check": "npm run verify && npm run lint"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

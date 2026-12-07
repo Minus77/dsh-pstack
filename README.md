@@ -33,6 +33,10 @@ Markdown 写成，没有运行时代码。它原本按 Cursor 的工具、模型
 
 页面只读：数据全部来自 DSH 的 session projection（`todos`、`subagentCatalog`、`sessionStats`、`tokenUsage`、`contextPressure`、`contextBreakdown`），不写回任何状态。数据为空时会提示用 `/poteto-mode` 启动。
 
+![pstack tab](docs/ui/pstack-tab.png)
+
+详细说明（数据来源、空状态、限制）见 [docs/ui-tab.md](docs/ui-tab.md)。
+
 ## 安装
 
 要求：DeepSeek Harness `0.2.2-rc.5`（`engines.dsh: >=0.2.2-rc.5 <0.3.0`），

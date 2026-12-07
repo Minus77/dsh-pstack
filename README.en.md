@@ -46,6 +46,11 @@ The tab is read-only: every number comes from DSH session projections
 (`todos`, `subagentCatalog`, `sessionStats`, `tokenUsage`, `contextPressure`,
 `contextBreakdown`) and nothing is written back.
 
+![pstack tab](docs/ui/pstack-tab.png)
+
+See [docs/ui-tab.md](docs/ui-tab.md) for data sources, the empty state, and
+limits.
+
 ## Install
 
 Requires DeepSeek Harness `0.2.2-rc.5` (`engines.dsh: >=0.2.2-rc.5 <0.3.0`) and a

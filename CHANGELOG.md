@@ -12,6 +12,8 @@
 - Browser half shipped as plain ESM (`client.js`) through the `dsh.client`
   manifest; no build step, host-provided React.
 - English and Chinese locale dictionaries for the tab.
+- `docs/ui-tab.md` and screenshots (`docs/ui/pstack-tab*.png`) describing what
+  the tab reads and what it deliberately does not show.
 
 ## 0.1.0 — 2026-12-07
 

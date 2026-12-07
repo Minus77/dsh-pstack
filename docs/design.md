@@ -250,6 +250,14 @@ interrogate reviewers: inherit-parent, inherit-parent
 - `arena cross-judge pool`：上游规则是 `inherit-parent`/`auto` **永不担任 cross-judge**。只有一条路由时，跳过 cross-judge 并写一行 `Skipped in DSH: cross-vendor judge (only one provider route).`，改由父会话裁决，不伪造跨厂商结论。
 - 检测到第二个非父 vendor 路由时，`setup-pstack` 恢复上游的面板语义。
 
+### 5.10 浏览器半边（v0.2）
+
+- `package.json` 增加 `dsh.client`（platform web、immediately、inject conversation 包）、`./client` export 与 `client.js`。
+- `client.js` 用浏览器模块表（`window.__ModuleLoader__`）注册一个 `conversation.view` slot 条目：id `pstack`、order 20、locale `pstack`、label `pstack`，组件拿到会话标准 props（`sessionId`/`useProjection`/`useSession`/`t`）。
+- 只读数据源：`todos`、`subagentCatalog`、`sessionStats`、`tokenUsage`、`contextPressure`、`contextBreakdown` + `ctx.sessions.list`（子代理状态/子代理 token）。
+- 布局：阶段轨 → 紧凑指标条 → Playbook 步骤 / Agent 编队 + 验证门禁；空状态提示 `/poteto-mode`。
+- 验证：临时 `$DSH_HOME` web profile + agent-browser 截图；不碰用户 profile。见 `docs/ui-tab.md`。
+
 ## 6. 改写契约
 
 完整版写进 `docs/harness/dsh.md`（批次 3），这里是所有 worker 必须遵守的摘要：

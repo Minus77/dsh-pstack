@@ -57,6 +57,8 @@ window.__ModuleLoader__.load({
         'verify.title': 'Verification gates',
         'verify.empty': 'No verification step in the current playbook yet.',
         'empty.mode': 'pstack is not running',
+        'mode.active': 'pstack started',
+        'steps.waiting': 'pstack started in this session. Steps appear here once /poteto-mode writes the playbook into the todo list.',
         'empty.run': 'Start it with',
         'agents.children': 'subagents',
         'hint': 'Data reads this Session’s durable projections; nothing here is written back.'
@@ -99,6 +101,8 @@ window.__ModuleLoader__.load({
         'verify.title': '验证门禁',
         'verify.empty': '当前 playbook 还没有验证步骤。',
         'empty.mode': 'pstack 尚未启动',
+        'mode.active': 'pstack 已启动',
+        'steps.waiting': 'pstack 已启动，正在等待 playbook 步骤写入 todo 列表。',
         'empty.run': '输入',
         'agents.children': '个子代理',
         'hint': '数据来自本会话的持久 projection，这里不写回任何状态。'
@@ -305,8 +309,8 @@ window.__ModuleLoader__.load({
       })
     }
 
-    function derivePhase(todos) {
-      if (!Array.isArray(todos) || todos.length === 0) return -1
+    function derivePhase(todos, activity) {
+      if (!Array.isArray(todos) || todos.length === 0) return activity && activity.active ? 1 : -1
       const done = todos.filter(item => item && item.status === 'completed').length
       if (done === todos.length) return 4
       const current = todos.find(item => item && item.status === 'in_progress') ?? todos.find(item => item && item.status === 'pending')
@@ -316,8 +320,8 @@ window.__ModuleLoader__.load({
       return 2
     }
 
-    function PhaseRail({ todos, t }) {
-      const active = derivePhase(todos)
+    function PhaseRail({ todos, activity, t }) {
+      const active = derivePhase(todos, activity)
       return h('div', { style: css.rail }, PHASES.map((phase, index) => {
         const isDone = index < active || (index === 4 && active === 4)
         const isActive = index === active && active < 4
@@ -332,7 +336,7 @@ window.__ModuleLoader__.load({
       }))
     }
 
-    function StepsCard({ todos, t }) {
+    function StepsCard({ todos, activity, t }) {
       const done = todos.filter(item => item.status === 'completed').length
       const pct = todos.length === 0 ? 0 : Math.round((done / todos.length) * 100)
       return h('section', { style: css.card }, [
@@ -342,7 +346,8 @@ window.__ModuleLoader__.load({
         ]),
         h('div', { key: 'p', style: css.progressTrack }, h('div', { style: css.progressFill(pct) })),
         todos.length === 0
-          ? h('p', { key: 'e', style: { margin: '4px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, t('steps.empty'))
+          ? h('p', { key: 'e', style: { margin: '4px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } },
+              activity && activity.active ? t('steps.waiting') : t('steps.empty'))
           : h('div', { key: 'l', style: css.stepList }, todos.map((item, index) =>
               h('div', { key: `${index}-${item.content ?? ''}`.slice(0, 120), style: css.step(item.status) }, [
                 statusDot(item.status),
@@ -418,6 +423,7 @@ window.__ModuleLoader__.load({
 
     function PstackView(props) {
       const { useProjection, useSession, t } = props
+      const activity = useProjection('pstackActivity')
       const todos = useProjection('todos') ?? []
       const catalog = useProjection('subagentCatalog') ?? []
       const stats = useProjection('sessionStats')
@@ -479,7 +485,8 @@ window.__ModuleLoader__.load({
               h('span', { key: 'b', style: css.status }, [
                 h('span', { key: 'd', style: css.dot(running ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-idle-primary)') }),
                 running ? t('live') : t('idle')
-              ])
+              ]),
+              activity && activity.active ? h('span', { key: 'm', style: css.status }, t('mode.active')) : null
             ]),
             h('div', { key: 's', style: css.subtitle }, t('subtitle'))
           ]),
@@ -490,10 +497,10 @@ window.__ModuleLoader__.load({
               : null
           ])
         ]),
-        h(PhaseRail, { key: 'rail', todos, t }),
+        h(PhaseRail, { key: 'rail', todos, activity, t }),
         h(MetricsBar, { key: 'data', stats, usage, pressure, breakdown, t }),
         h('div', { key: 'grid', style: css.grid }, [
-          h(StepsCard, { key: 'steps', todos, t }),
+          h(StepsCard, { key: 'steps', todos, activity, t }),
           h('div', { key: 'right', style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } }, [
             h('section', { key: 'agents', style: css.card }, [
               h('div', { key: 'h', style: css.cardTitleRow }, [
@@ -517,11 +524,10 @@ window.__ModuleLoader__.load({
         ]),
         todos.length === 0
           ? h('div', { key: 'empty', style: css.emptyBox }, [
-              h('div', { key: 't', style: { fontWeight: 650 } }, t('empty.mode')),
-              h('div', { key: 'b', style: { color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, [
-                `${t('empty.run')} `,
-                h('code', { key: 'c', style: css.code }, '/poteto-mode <task>')
-              ])
+              h('div', { key: 't', style: { fontWeight: 650 } }, activity && activity.active ? t('mode.active') : t('empty.mode')),
+              h('div', { key: 'b', style: { color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, activity && activity.active
+                ? t('steps.waiting')
+                : [ `${t('empty.run')} `, h('code', { key: 'c', style: css.code }, '/poteto-mode <task>') ])
             ])
           : null,
         h('div', { key: 'hint', style: css.hint }, t('hint'))
@@ -529,8 +535,12 @@ window.__ModuleLoader__.load({
       ])
     }
 
+    // The tab exists only while the Session currently shown in the main view has
+    // used pstack. `pstackActivity` is a Host projection folded from the durable
+    // log; registering the slot entry lazily keeps the tab out of every other
+    // conversation.
     return {
-      inject: ['slots', 'locale', 'sessions'],
+      inject: ['slots', 'locale', 'sessions', 'uiSession'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, LOCALES), 'pstack-dsh: dictionaries')
         const t = ctx.locale.bind(NS)
@@ -538,7 +548,7 @@ window.__ModuleLoader__.load({
           getSnapshot: () => ctx.sessions.list.getSnapshot(),
           subscribe: listener => ctx.sessions.list.subscribe(listener)
         }
-        ctx.slots.inject('conversation.view', () => ctx.slots.register({
+        const viewOptions = {
           name: 'conversation.view',
           id: 'pstack',
           order: 20,
@@ -548,7 +558,64 @@ window.__ModuleLoader__.load({
             hooks: { sessionsList },
             refresh: (sessionId) => ctx.sessions.refreshProjections(sessionId)
           })
-        }, PstackView))
+        }
+        const current = ctx.uiSession.adapter.current
+        let disposeView = null
+        let disposeActivity = null
+        let watchedSessionId
+
+        const activityOf = (sessionId) => {
+          try {
+            const value = ctx.sessions.binding(sessionId)?.session?.projections
+              .faceOf('pstackActivity').getSnapshot()
+            return Boolean(value && value.active)
+          } catch {
+            return false
+          }
+        }
+
+        const sync = () => {
+          let sessionId
+          try {
+            const snapshot = current.getSnapshot()
+            sessionId = snapshot && (snapshot.key ?? snapshot.props?.sessionId)
+          } catch {
+            sessionId = undefined
+          }
+          if (sessionId !== watchedSessionId) {
+            disposeActivity?.()
+            disposeActivity = null
+            watchedSessionId = sessionId
+            if (sessionId !== undefined) {
+              try {
+                const face = ctx.sessions.binding(sessionId)?.session?.projections
+                  .faceOf('pstackActivity')
+                if (face) disposeActivity = face.subscribe(() => sync())
+              } catch {
+                /* projection face unavailable for this binding */
+              }
+            }
+          }
+          const active = sessionId !== undefined && activityOf(sessionId)
+          if (active && disposeView === null) {
+            disposeView = ctx.slots.inject('conversation.view', () => ctx.slots.register(viewOptions, PstackView))
+          } else if (!active && disposeView !== null) {
+            disposeView()
+            disposeView = null
+          }
+        }
+
+        ctx.effect(() => {
+          const disposeCurrent = current.subscribe(() => sync())
+          sync()
+          return () => {
+            disposeCurrent()
+            disposeActivity?.()
+            disposeActivity = null
+            disposeView?.()
+            disposeView = null
+          }
+        }, 'pstack-dsh: view visibility')
       }
     }
   }

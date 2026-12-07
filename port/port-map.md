@@ -18,8 +18,8 @@ The mirror is itself a sync of `cursor/plugins/pstack`.
 
 ## Rewrite batches
 
-The table is filled as each batch lands. `git diff vendor-batch..HEAD -- <path>`
-shows what the rewrite changed.
+All batches landed; `git log --oneline` carries one commit per row.
+`git diff 6af0fe4..HEAD -- <path>` shows what a rewrite changed.
 
 | Batch | Paths | Rewrite points |
 |---|---|---|
@@ -30,6 +30,8 @@ shows what the rewrite changed.
 | 8 | delegation/meta skills, `agents/` | panel roles, personas, `pstack_agent` |
 | 9 | `skills/setup-pstack/` | model detection, settings file |
 | 10 | `docs/guide/` | install/setup/tool names |
+| 9 | `skills/setup-pstack/`, `docs/harness/models-template.md` | model detection, settings file |
+| 11 | `scripts/`, `port/` | report, compat, gates |
 
 ## Vendor snapshot
 
@@ -46,3 +48,19 @@ shows what the rewrite changed.
 |---|---|---|
 | 2026-12-07 | temp `web` profile, DSH 0.2.2-rc.5 | bundle composes and boots with **no activation warnings**; `pstack-dsh-skills`, `tool-subagent-pstack`, both presets activate |
 | 2026-12-07 | temp `headless` profile | skill provider activates; the agent-preset rows stay pending because `dsh-headless` has no `agentPresets` service, so `pstack_agent` is web/desktop-profile only (documented) |
+
+## Final verification (2026-12-07)
+
+```
+npm run check
+  ok: 60 skills, model-invocable=20, exceptions=0
+  ok: no Cursor tokens in skills, agents, docs/guide
+npm run compat
+  ok DSH 0.2.2-rc.5 satisfies engines.dsh >=0.2.2-rc.5 <0.3.0
+  ok provider lists 60 skills and loads every body
+  ok: DSH compatibility checks passed
+```
+
+Final web-profile smoke: bundle with the rewritten tree boots with no activation
+warnings; the provider lists 60 skills and the two presets plus `pstack_agent`
+compose from the host layer.

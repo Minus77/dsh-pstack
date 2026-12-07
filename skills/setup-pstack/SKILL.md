@@ -1,86 +1,135 @@
 ---
 name: setup-pstack
-description: Configure which models pstack uses per role and at what reasoning budget. Detects your available models and writes an always-applied rule that overrides the skill defaults. Use for /setup-pstack, "configure pstack models", "pstack budget", or changing pstack's model choices.
+description: Configure which DeepSeek Harness routes pstack uses per role and at what reasoning budget. Detects the routes this session can delegate to and writes ~/.agents/pstack-models.md. Use for /setup-pstack, "configure pstack models", "pstack budget", or changing pstack's model choices.
 ---
 
 # Setup pstack
 
-Write pstack's model settings, one model per role:
-
-- **Cursor:** `~/.cursor/rules/pstack-models.mdc`, an always-applied rule.
-- **Claude Code:** `~/.claude/rules/pstack-models.md`. Claude Code loads every file in `~/.claude/rules/` into each new session.
-- **Every other harness** (Codex, Pi, OpenCode, and others): `~/.agents/pstack-models.md`. These harnesses don't load it on their own, so pstack skills read this file when they pick a model.
-
-"The settings file" below means the file for your harness. In Claude Code, if that file is missing, read `~/.agents/pstack-models.md` instead, where older versions of this skill wrote it.
+Write pstack's model settings, one route per role, to `~/.agents/pstack-models.md`.
+DSH does not load that file on its own; pstack skills read it when they pick a
+model for a child, and a missing line means `inherit-parent`.
 
 ## Steps
 
-### 1. Detect available models
+### 1. Detect available routes
 
-Enumerate the model slugs you can pass to a subagent in this session (Cursor `Task`, Claude Code `Agent`, OpenCode `task`, Codex `spawn_agent`). That is the dependable source. If your harness also has a command that lists the user's models, prefer it for completeness (for example `opencode models` or `pi --list-models`). If you cannot detect any, ask the user to paste the slugs they have access to. Never write a real slug you have not confirmed is available. The aliases `inherit-parent` and `auto` are always valid even though they are not detected slugs.
+Call `list_subagent_models`. That is the dependable source: it returns the
+provider/model pairs and the reasoning efforts each route advertises. If the
+tool is absent, ask the user to paste the provider/model ids they can delegate
+to; never write a real value you have not confirmed.
+
+`inherit-parent` is always valid even though it is not a detected route. Do not
+use `auto`; in DSH it means the same thing, and `inherit-parent` is the spelling
+every other pstack file uses.
 
 ### 2. Load current state
 
-The default role-to-model mapping is the rule shape shown in step 5 below. If the settings file already exists, read it and treat its `# budget` line and its role values as the current choices. Otherwise start from those defaults. A line whose role is not in step 5, such as `hardest tasks`, `architect runners`, `reflect tooling`, or `why investigators`, is from a retired role. Drop it.
+The default role-to-route mapping is the shape in step 5. If the settings file
+already exists, read it and treat its `# budget` line and its role values as the
+current choices. Otherwise start from those defaults.
 
-Older defaults put another Gemini model, then `gemini-4-neon-high`, in the panel seat. So in any settings file, a `gemini-4-neon-high` entry, or a `gemini-4-*` entry other than `gemini-4-neon-*`, in a panel role (`arena runners`, `arena cross-judge pool`, `interrogate reviewers`) is an old default. Each one becomes `gemini-4-neon-xhigh`. A Gemini 4 Neon entry at any other level is the user's choice and stays. Tell the user which entries you replaced.
+Drop lines whose role is not in step 5, such as `hardest tasks`,
+`architect runners`, `reflect tooling`, or `why investigators`; those roles were
+retired. Tell the user which lines you dropped.
 
-A settings file without the `# defaults: 3` line comes from an older setup. That setup wrote a line for every role, so some of its values are old defaults, not choices. Before step 3, replace these values:
+Migrate older values instead of keeping them:
 
-- An `arena cross-judge pool` list of exactly one `claude-fable-*` entry, one `claude-opus-*` entry, and one `gemini-*` entry, in any order, takes the role's step 5 list. Fable and Opus are one vendor, so the Fable entry could judge only where the Opus entry also could.
-- A `# budget: unlimited` line becomes `large`, because no role runs above `xhigh`.
-- If the settings file has no `# defaults: 2` line either, an old slug is one that matches `grok-*`. An old slug in `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, or `swarm workers` takes the role's step 5 default. In a panel role (`arena runners`, `arena cross-judge pool`, `interrogate reviewers`), a list of exactly one `claude-opus-*` entry and one old slug, in either order, takes the role's step 5 list. In any other list, each old slug becomes `claude-opus-5-5-high-fast`.
+- A model slug from an earlier harness (for example a value ending in `-xhigh`,
+  `-high`, `-fast`, or `-low`) is an old model name. Replace it with
+  `inherit-parent` unless the user names a current route.
+- A line of `auto` becomes `inherit-parent`.
+- A `# budget: unlimited` line becomes `large`.
+- A file without a `# defaults: 3` line is from an older setup; its per-role
+  values are defaults, not choices, so replace each one with the step 5 default
+  and say what you replaced.
 
-Every other value is the user's choice and stays, including an old slug in any other role and every `inherit-parent` or `auto` value. Tell the user which values you replaced.
+Every other value is the user's choice and stays.
 
 ### 3. Budget, map, and confirm
 
-**(a) Ask for a budget.** Prefer your structured-question tool (`AskQuestion` in Cursor, `AskUserQuestion` in Claude Code, `question` in OpenCode) over free text. Offer these three options with these exact labels, and name the current budget when the rule records one. With no rule, say that `large` matches the skill defaults.
+**(a) Ask for a budget.** Prefer `ask_user_question` with these three options
+and these exact labels; name the current budget when the file records one.
 
-- `large — xhigh reasoning`
-- `medium — high reasoning`
-- `small — medium reasoning`
+- `large — highest effort the route advertises`
+- `medium — one step below the route's highest effort`
+- `small — two steps below the route's highest effort`
 
-**(b) Apply it.** Build the working table from the skill defaults, and on a re-run keep any role you changed by family, list, or alias (`inherit-parent`, `auto`). Families are the ones Phase A of the **arena** skill defines, so Fable is its own family. Each role has a target effort, which is its default's effort moved by the budget. `large` keeps it, `medium` lowers it one step, and `small` lowers it two steps, on the ladder `xhigh` > `high` > `medium` > `low`. No role runs above `xhigh`, and a target at the bottom of the ladder stays there. Most defaults are at `xhigh`, and each budget label names where those land. Set the effort token of every real slug in the role, panel entries included, to the role's target. The effort token is the last token, or the one before a trailing `fast`. If the result is not a detected slug, use the same family's detected slug with the highest effort at or below the target, else mark the role as needing a choice. `inherit-parent` and `auto` do not change. So `medium` turns `claude-opus-5-5-xhigh-fast` into `claude-opus-5-5-high-fast` and `claude-opus-5-5-high-fast` into `claude-opus-5-5-medium-fast`, and `small` turns them into `claude-opus-5-5-medium-fast` and `claude-opus-5-5-low-fast`. Opus 5.5 always runs its `-fast` slug, so every Opus 5.5 value ends in `-fast`. Fable 5.2 and Gemini have no fast slug, so never write one. Gemini 4 Neon slugs run from `low` to `xhigh` with no `max` or `fast` slug, so its seat runs at `gemini-4-neon-xhigh`, its top slug. A Gemini 4 Neon entry in a panel role takes its own target, `xhigh` moved by the budget, so `large` keeps `gemini-4-neon-xhigh`, `medium` writes `gemini-4-neon-high`, and `small` writes `gemini-4-neon-medium`.
+**(b) Apply it.** Start from the step 5 defaults. Each role has a target effort:
+`large` keeps the default, `medium` lowers it one step, `small` lowers it two,
+on the effort ladder that `list_subagent_models` reports for that route. Never
+invent an effort a route does not advertise, and never write an effort above the
+route's highest. `inherit-parent` never changes.
 
-**(c) Show the roles and confirm.** Show every role with its model, marking any real slug not in the detected set as needing a choice. Also list each line step 2 dropped. Ask whether to accept as-is or change specific roles, offering the detected models at `xhigh` or below plus `inherit-parent` and `auto` (both mean: this role runs on the parent chat model, which is how Auto users stay on Auto) as the options. Prefer your structured-question tool over free text. For panel roles (arena runners, interrogate reviewers) the value is a list, and one subagent runs per entry, alias entries included, so the list length sets the count. `arena cross-judge pool` is also a list, but Arena runs one judge. It tries only values from a vendor other than the parent's, in list order, so order it by preference. Fable and the other Claude models are one vendor. An `inherit-parent` or `auto` value never judges. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm.
+Some roles are lists: `arena runners`, `arena cross-judge pool`, and
+`interrogate reviewers`. One child runs per list entry, aliases included, so the
+list length sets the fan-out. `arena cross-judge pool` runs one judge and only
+tries values from a vendor other than the parent's; `inherit-parent` never
+judges.
 
-### 4. Validate
+**(c) Show the roles and confirm.** Show every role with its route, and mark any
+value that is not a detected route plus advertised effort as needing a choice.
+Offer the detected routes at the route's supported efforts, plus
+`inherit-parent`. For panel roles the value is a list, so say how many children
+the list length produces.
 
-Every real slug written must be in the detected set and at `xhigh` or below. `inherit-parent` and `auto` always pass. If a chosen real slug is not available, stop and ask again.
+When the session has only one provider route, say so and apply the degradation
+rule in step 4 before confirming.
 
-### 5. Write the rule
+### 4. Single-provider degradation
 
-Write the settings file with the `# defaults: 3` line, a `# budget` line with the chosen label and the effort that label names, and one line per role, using the same labels poteto-mode uses. In Cursor, include the frontmatter below with `alwaysApply: true`. In other harnesses, write the settings file without the frontmatter (start at the first `#` line). Overwrite the whole file so re-runs stay idempotent. Shape:
+With one provider route:
+
+- `arena runners`, `interrogate reviewers`, `swarm workers`, and the code roles
+  may stay `inherit-parent`; the fan-out still buys independent context.
+- `arena cross-judge pool` has no eligible judge. Write `inherit-parent` and
+  tell the user that cross-judge is skipped, with
+  `Skipped in DSH: cross-vendor judge (only one provider route).`
+- Do not claim cross-vendor review when every child shares one vendor. The
+  arena and interrogate skills already state this; keep the file consistent.
+
+### 5. Write the file
+
+Write `~/.agents/pstack-models.md` with no frontmatter, overwriting the whole
+file so re-runs stay idempotent. Shape:
 
 ```
----
-description: pstack per-role model choices (overrides skill defaults)
-alwaysApply: true
----
-# pstack model configuration. One line per role. Delete a line to fall back to the skill default.
-# `inherit-parent` or `auto` as a value: the role runs on the parent chat model (omit the subagent `model` and spawn a general-purpose subagent). Alias entries in a panel list still count toward its fan-out.
+# pstack model configuration (DeepSeek Harness). One line per role.
+# `inherit-parent`: the child runs on the session model (omit provider/model/effort).
 # defaults: 3
-# budget: large (xhigh)
-feature, refactoring: claude-opus-5-5-xhigh-fast
-bug-fix: claude-opus-5-5-xhigh-fast
-perf-issue: claude-opus-5-5-xhigh-fast
-hillclimb: claude-opus-5-5-xhigh-fast
-judgment and prose: claude-opus-5-5-xhigh-fast
-arena runners: claude-fable-5-2-high, claude-opus-5-5-high-fast, gemini-4-neon-xhigh
-arena cross-judge pool: claude-opus-5-5-high-fast, gemini-4-neon-xhigh
-swarm workers: claude-opus-5-5-high-fast
-interrogate reviewers: claude-fable-5-2-high, claude-opus-5-5-high-fast, gemini-4-neon-xhigh
+# budget: large
+feature, refactoring: inherit-parent
+bug-fix: inherit-parent
+perf-issue: inherit-parent
+hillclimb: inherit-parent
+judgment and prose: inherit-parent
+arena runners: inherit-parent, inherit-parent, inherit-parent
+arena cross-judge pool: inherit-parent
+swarm workers: inherit-parent
+interrogate reviewers: inherit-parent, inherit-parent
 ```
 
-### 6. Confirm
+A real value is `<provider>/<model>` with an optional effort token from that
+route's advertised list, for example `opencode-go/deepseek-v4.1-flash max`.
 
-Tell the user which file was written. In Cursor and Claude Code, it applies to new sessions. In other harnesses, pstack skills read `~/.agents/pstack-models.md` when they pick a model. Re-running this skill updates it.
+### 6. Validate
 
-### 7. Offer a verification skill (optional)
+Every real value must be a detected provider/model, and its effort must be in
+that route's advertised efforts. `inherit-parent` always passes. If a chosen
+value is not available, stop and ask again.
 
-Check whether the project has a way to drive the real app for proof (a `verify-*` skill, or an existing harness). If not, offer once: "want a project-local verification skill, so agents can drive the app the way a user does and prove changes work? I can generate one with /create-verification-skill." On yes, invoke `/create-verification-skill` (resolves wherever pstack is installed: workspace, user, or plugin). On no, move on without pushing.
+### 7. Confirm and offer the verification skills
 
-### 8. Offer a formal verification skill (optional)
+Tell the user which file was written and that pstack skills read it at task
+start.
 
-Check whether the project already has a formal verification skill (a project skill that runs a model checker, a proof, or another verifier against the code). If not, offer once: "want a formal verification skill, so agents can prove a key property of your code holds in every case in scope, not only the cases tests reach? I can generate one with /create-formal-verification-skill." On yes, invoke `/create-formal-verification-skill` (resolves wherever pstack is installed: workspace, user, or plugin). On no, move on without pushing.
+Then check whether the project has a way to drive the real app for proof. If it
+does not, offer once: "want a project-local verification skill, so agents can
+drive the app the way a user does and prove changes work? I can generate one
+with /create-verification-skill." On yes, load the `create-verification-skill`
+skill. On no, move on without pushing.
+
+Check whether the project already has a formal verification skill. If it does
+not, offer once: "want a formal verification skill, so agents can prove a key
+property holds in every case in scope, not only the cases tests reach? I can
+generate one with /create-formal-verification-skill." On yes, load that skill.
+On no, move on.

@@ -31,6 +31,15 @@ shows what the rewrite changed.
 | 9 | `skills/setup-pstack/` | model detection, settings file |
 | 10 | `docs/guide/` | install/setup/tool names |
 
+## Vendor snapshot
+
+| Item | Value |
+|---|---|
+| commit | `bbbb41f4b3545c444bbe0ffb6d67b2129af06c76` |
+| vendored markdown | 105 files / 4654 lines (skills, agents, docs/guide text) |
+| skills / playbooks / principles / guide | 60 / 22 / 24 / 11 |
+| `port/verify-exceptions.json` | known-broken upstream links until their rewrite batch; must be empty at v0.1.0 |
+
 ## Smoke results
 
 | Date | Profile | Result |

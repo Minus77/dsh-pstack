@@ -38,6 +38,10 @@ function argValue(flag, fallback) {
   return index === -1 ? fallback : process.argv[index + 1]
 }
 
+const exceptionsFile = resolve(pkgRoot, 'port/verify-exceptions.json')
+const exceptions = new Set(
+  await readFile(exceptionsFile, 'utf8').then(JSON.parse).catch(() => [])
+)
 const expectCount = Number(argValue('--expect', '0'))
 const checkPolicy = process.argv.includes('--policy')
 const problems = []
@@ -79,12 +83,15 @@ for (const candidate of candidates) {
     const target = match[1]
     if (/^(https?:|mailto:|#)/.test(target)) continue
     const clean = target.split('#')[0]
-    if (!clean || clean.startsWith('/')) continue
+    if (!clean || clean.startsWith('/') || /[<>{}]/.test(clean)) continue
+    if (exceptions.has(`${candidate.name}:${target}`)) continue
     if (!(await exists(join(dir, clean)))) fail(`${candidate.name}: broken relative link ${target}`)
   }
   // quoted resource paths
   for (const match of body.matchAll(/`((?:\.\.\/|references\/|scripts\/|assets\/)[^`\s]+)`/g)) {
     const target = match[1].split('#')[0]
+    if (/[<>{}]/.test(target)) continue
+    if (exceptions.has(`${candidate.name}:${target}`)) continue
     if (!(await exists(join(dir, target)))) fail(`${candidate.name}: missing resource ${target}`)
   }
 
@@ -109,4 +116,4 @@ if (problems.length > 0) {
   process.exit(1)
 }
 const hot = checkPolicy ? candidates.filter((c) => c.invocation.modelInvocable).length : 'n/a'
-console.log(`ok: ${candidates.length} skills, model-invocable=${hot}`)
+console.log(`ok: ${candidates.length} skills, model-invocable=${hot}, exceptions=${exceptions.size}`)

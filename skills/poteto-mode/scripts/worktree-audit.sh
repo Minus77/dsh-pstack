@@ -69,16 +69,13 @@ elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
 fi
 [ -s "$prs" ] || echo "[]" > "$prs"
 
-# Chat transcript dirs for a path, per harness: Cursor, Claude Code, Pi.
-# Codex and OpenCode don't group sessions by project, so they aren't searched.
-slash_slug() { printf '%s' "$1" | sed 's#^/##; s#/#-#g'; }
-claude_slug() { printf '%s' "$1" | sed 's#[^A-Za-z0-9]#-#g'; }
+# Chat transcript dirs for a path. DeepSeek Harness groups sessions per
+# workspace under $DSH_HOME/sessions, with the leading slash dropped and every
+# "/" and "." turned into "-" inside a doubled-dash wrapper.
+dsh_slug() { printf '%s' "$1" | sed 's#^/##; s#[/.]#-#g'; }
 transcript_dirs() {
-	for d in "$HOME/.cursor/projects/$(slash_slug "$1")/agent-transcripts" \
-		"$HOME/.claude/projects/$(claude_slug "$1")" \
-		"$HOME/.pi/agent/sessions/--$(slash_slug "$1")--"; do
-		[ -d "$d" ] && printf '%s\n' "$d"
-	done
+	d="${DSH_HOME:-$HOME/.dsh}/sessions/--$(dsh_slug "$1")--"
+	[ -d "$d" ] && printf '%s\n' "$d"
 }
 now=$(date +%s)
 
@@ -122,8 +119,17 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 	last="-"; last_ts=0
 	dirs=$( { transcript_dirs "$main_wt"; transcript_dirs "$wt"; } | sort -u)
 	if [ -n "$dirs" ]; then
-		f=$(printf '%s\n' "$dirs" | tr '\n' '\0' | xargs -0 rg -l -e "${wt}/" -e "${wt}\"" 2>/dev/null \
-			| xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
+		files=$(printf '%s\n' "$dirs" | while read -r d; do
+			find "$d" -type f -name 'session.v4.jsonl.zstd' 2>/dev/null
+		done)
+		if [ -n "$files" ] && command -v zstd >/dev/null 2>&1; then
+			f=$(printf '%s\n' "$files" | while read -r s; do
+				zstd -dc "$s" 2>/dev/null | grep -q -e "${wt}/" -e "${wt}\"" \
+					&& stat "${stat_fmt[@]}" "$s" 2>/dev/null
+			done | sort -rn | head -1)
+		else
+			f=$(printf '%s\n' "$files" | xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
+		fi
 		if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
 			last=$(fmt_day "$last_ts" 2>/dev/null); fi
 	fi

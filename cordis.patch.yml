@@ -87,6 +87,8 @@
             name: '@deepseek-ai/dsh-tool-fs'
             config:
               applyPatch: false
+              write: false
+              edit: false
           - id: tool-fs-search
             name: '@deepseek-ai/dsh-tool-fs-search'
           - id: tool-skill

@@ -28,6 +28,24 @@ The strategy, quality bar, and playbook steps are unchanged.
   skills, `compat` checks the installed DSH version, `upstream-report` lists
   upstream changes.
 
+## The pstack tab
+
+After installing the bundle, every conversation gains a **pstack** tab beside
+Chat / Trajectory / Context / Formation:
+
+- **Phase rail**: Trigger -> Playbook -> Execute -> Verify -> Ship, with the
+  current phase highlighted.
+- **Playbook steps**: read from the `todos` projection, with progress and the
+  current step.
+- **Agent formation**: this conversation plus `pstack_agent` children and their
+  running state.
+- **Session data**: context occupancy, input/output tokens, turns/steps, model
+  and tool wall time.
+
+The tab is read-only: every number comes from DSH session projections
+(`todos`, `subagentCatalog`, `sessionStats`, `tokenUsage`, `contextPressure`,
+`contextBreakdown`) and nothing is written back.
+
 ## Install
 
 Requires DeepSeek Harness `0.2.2-rc.5` (`engines.dsh: >=0.2.2-rc.5 <0.3.0`) and a

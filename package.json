@@ -1,16 +1,18 @@
 {
   "name": "@minus77/pstack-dsh",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DeepSeek Harness port of pstack: poteto's rigorous engineering skills, playbooks, and principles.",
   "private": true,
   "type": "module",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./client": "./client.js"
   },
   "files": [
     "lib",
+    "client.js",
     "skills",
     "agents",
     "docs",
@@ -39,6 +41,13 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
     }
   }
 }

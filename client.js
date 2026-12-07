@@ -1,0 +1,462 @@
+/**
+ * pstack-dsh browser half: one Conversation View tab named "pstack".
+ *
+ * The tab renders the pstack execution state of the current Session from the
+ * projections the Host already publishes (`todos`, `subagentCatalog`,
+ * `sessionStats`, `tokenUsage`, `contextPressure`, `contextBreakdown`) plus the
+ * session list for delegated children. It writes no state and owns no Host
+ * service; every number comes from a durable Session projection.
+ *
+ * Loaded through the DSH browser module table: `react` is supplied by the host,
+ * so this file has no build step and no bundled dependency.
+ */
+window.__ModuleLoader__.load({
+  id: '@minus77/pstack-dsh',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const { useSyncExternalStore, useMemo, useRef, useEffect } = React
+
+    const NS = 'pstack'
+    const LOCALES = {
+      en: {
+        'view.pstack': 'pstack',
+        'title': 'pstack execution',
+        'subtitle': 'Playbook flow, delegation, and session data for this conversation',
+        'live': 'Running',
+        'idle': 'Idle',
+        'phase.trigger': 'Trigger',
+        'phase.playbook': 'Playbook',
+        'phase.execute': 'Execute',
+        'phase.verify': 'Verify',
+        'phase.ship': 'Ship',
+        'steps.title': 'Playbook steps',
+        'steps.empty': 'No steps yet. Run /poteto-mode with a task; the mode copies the playbook steps into the todo list and they appear here.',
+        'steps.done': 'done',
+        'steps.current': 'current step',
+        'agents.title': 'Agent formation',
+        'agents.parent': 'this conversation',
+        'agents.empty': 'No delegated children yet. pstack_agent spawns them for fan-out, review, and verification.',
+        'agents.running': 'running',
+        'agents.done': 'finished',
+        'agents.tokens': 'tokens',
+        'data.title': 'Session data',
+        'data.context': 'Context',
+        'data.output': 'Output tokens',
+        'data.input': 'Input tokens',
+        'data.turns': 'Turns / steps',
+        'data.llm': 'Model time',
+        'data.tools': 'Tool time',
+        'empty.mode': 'pstack is not running',
+        'hint': 'Data reads this Session’s durable projections; nothing here is written back.'
+      },
+      zh: {
+        'view.pstack': 'pstack',
+        'title': 'pstack 执行视图',
+        'subtitle': '本会话的 playbook 流程、委派编队与数据',
+        'live': '运行中',
+        'idle': '空闲',
+        'phase.trigger': '触发',
+        'phase.playbook': '选 Playbook',
+        'phase.execute': '执行',
+        'phase.verify': '验证',
+        'phase.ship': '交付',
+        'steps.title': 'Playbook 步骤',
+        'steps.empty': '还没有步骤。用 /poteto-mode 带上任务启动；模式会把 playbook 步骤写进 todo 列表，这里随即出现。',
+        'steps.done': '已完成',
+        'steps.current': '当前步骤',
+        'agents.title': 'Agent 编队',
+        'agents.parent': '本会话',
+        'agents.empty': '还没有委派子代理。pstack_agent 会在扇出、评审与验证时创建它们。',
+        'agents.running': '运行中',
+        'agents.done': '已结束',
+        'agents.tokens': 'tokens',
+        'data.title': '会话数据',
+        'data.context': '上下文',
+        'data.output': '输出 token',
+        'data.input': '输入 token',
+        'data.turns': '轮次 / 步骤',
+        'data.llm': '模型耗时',
+        'data.tools': '工具耗时',
+        'empty.mode': 'pstack 尚未启动',
+        'hint': '数据来自本会话的持久 projection，这里不写回任何状态。'
+      }
+    }
+
+    const PHASES = ['trigger', 'playbook', 'execute', 'verify', 'ship']
+    const VERIFY_WORDS = /verif|prove|test|review|benchmark|check|验证|评审|测试/i
+    const SHIP_WORDS = /ship|land|merge|open a pr|pr\b|交付|合并/i
+
+    const css = {
+      root: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 14,
+        height: '100%',
+        overflow: 'auto',
+        padding: '18px 20px 24px',
+        background: 'var(--dsw-alias-bg-base)',
+        color: 'var(--dsw-alias-label-primary)',
+        fontFamily: 'var(--dsw-font-family)',
+        fontSize: 13,
+        lineHeight: 1.5,
+        boxSizing: 'border-box'
+      },
+      header: {
+        display: 'flex',
+        alignItems: 'flex-start',
+        justifyContent: 'space-between',
+        gap: 16,
+        flexWrap: 'wrap'
+      },
+      titleRow: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+      title: { fontSize: 20, fontWeight: 650, letterSpacing: '-0.012em' },
+      subtitle: { color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5, marginTop: 2 },
+      status: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        padding: '3px 10px',
+        borderRadius: 999,
+        fontSize: 12,
+        border: '1px solid var(--dsw-alias-border-l2)',
+        background: 'var(--dsw-alias-bg-layer-2)',
+        color: 'var(--dsw-alias-label-secondary)'
+      },
+      dot: (color) => ({ width: 7, height: 7, borderRadius: 999, background: color, display: 'inline-block' }),
+      rail: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+        gap: 8
+      },
+      phase: (active, done) => ({
+        border: `1px solid ${active ? 'var(--dsw-alias-brand-primary)' : 'var(--dsw-alias-border-l1)'}`,
+        background: active ? 'color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-1))' : 'var(--dsw-alias-bg-layer-1)',
+        borderRadius: 'var(--dsw-radius-md)',
+        padding: '9px 11px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 3,
+        minWidth: 0,
+        opacity: active || done ? 1 : 0.62
+      }),
+      phaseLabel: { fontSize: 12, fontWeight: 600 },
+      grid: {
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1.35fr) minmax(0, 1fr)',
+        gap: 12,
+        alignItems: 'start'
+      },
+      card: {
+        border: '1px solid var(--dsw-alias-border-l1)',
+        background: 'var(--dsw-alias-bg-layer-1)',
+        borderRadius: 'var(--dsw-radius-lg)',
+        padding: 14,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 10,
+        minWidth: 0
+      },
+      cardTitleRow: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 },
+      cardTitle: { fontSize: 13.5, fontWeight: 650 },
+      cardMeta: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary)' },
+      progressTrack: {
+        height: 6,
+        borderRadius: 999,
+        background: 'color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent)',
+        overflow: 'hidden'
+      },
+      progressFill: (pct) => ({
+        height: '100%',
+        width: `${pct}%`,
+        borderRadius: 999,
+        background: 'var(--dsw-alias-brand-primary)',
+        transition: 'width 240ms ease'
+      }),
+      stepList: { display: 'flex', flexDirection: 'column', gap: 2, marginTop: 2 },
+      step: (status) => ({
+        display: 'grid',
+        gridTemplateColumns: '18px minmax(0, 1fr)',
+        gap: 8,
+        alignItems: 'start',
+        padding: '7px 8px',
+        borderRadius: 'var(--dsw-radius-sm)',
+        background: status === 'in_progress' ? 'color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent)' : 'transparent'
+      }),
+      stepText: (status) => ({
+        fontSize: 12.5,
+        color: status === 'completed' ? 'var(--dsw-alias-label-tertiary)' : 'var(--dsw-alias-label-primary)',
+        textDecoration: status === 'completed' ? 'line-through' : 'none',
+        textDecorationColor: 'color-mix(in srgb, var(--dsw-alias-label-primary) 35%, transparent)',
+        overflowWrap: 'anywhere'
+      }),
+      agentRow: {
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr) auto',
+        gap: 8,
+        alignItems: 'center',
+        padding: '9px 10px',
+        borderRadius: 'var(--dsw-radius-sm)',
+        border: '1px solid var(--dsw-alias-border-l1)',
+        background: 'var(--dsw-alias-bg-layer-2)'
+      },
+      agentName: { fontSize: 12.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+      agentMeta: { fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)', marginTop: 1 },
+      tileGrid: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 },
+      tile: {
+        border: '1px solid var(--dsw-alias-border-l1)',
+        borderRadius: 'var(--dsw-radius-md)',
+        padding: '10px 11px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 3,
+        minWidth: 0
+      },
+      tileLabel: { fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)' },
+      tileValue: { fontSize: 17, fontWeight: 650, letterSpacing: '-0.01em' },
+      tileSub: { fontSize: 11.5, color: 'var(--dsw-alias-label-caption)' },
+      hint: { fontSize: 11.5, color: 'var(--dsw-alias-label-caption)', marginTop: 2 },
+      emptyBox: {
+        border: '1px dashed var(--dsw-alias-border-l2)',
+        borderRadius: 'var(--dsw-radius-lg)',
+        padding: '18px 16px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+        background: 'var(--dsw-alias-bg-layer-1)'
+      },
+      code: {
+        fontFamily: 'var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)',
+        fontSize: 12,
+        padding: '2px 6px',
+        borderRadius: 6,
+        background: 'color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent)'
+      }
+    }
+
+    function fmtTokens(value) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
+      if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`
+      if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`
+      return String(Math.round(value))
+    }
+
+    function fmtMs(value) {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return '—'
+      if (value >= 60_000) return `${(value / 60_000).toFixed(1)}m`
+      if (value >= 1_000) return `${(value / 1_000).toFixed(1)}s`
+      return `${Math.round(value)}ms`
+    }
+
+    function statusDot(status) {
+      if (status === 'in_progress') return css.dot('var(--dsw-alias-brand-primary)')
+      if (status === 'completed') return css.dot('var(--dsw-alias-state-success-primary)')
+      return css.dot('var(--dsw-alias-state-idle-primary)')
+    }
+
+    function derivePhase(todos) {
+      if (!Array.isArray(todos) || todos.length === 0) return 0
+      const done = todos.filter(item => item && item.status === 'completed').length
+      if (done === todos.length) return 4
+      const current = todos.find(item => item && item.status === 'in_progress') ?? todos.find(item => item && item.status === 'pending')
+      const text = current && typeof current.content === 'string' ? current.content : ''
+      if (current && SHIP_WORDS.test(text)) return 4
+      if (current && VERIFY_WORDS.test(text)) return 3
+      return 2
+    }
+
+    function PhaseRail({ todos, t }) {
+      const active = derivePhase(todos)
+      return h('div', { style: css.rail }, PHASES.map((phase, index) => {
+        const isDone = index < active || (index === 4 && active === 4)
+        const isActive = index === active && active < 4
+        return h('div', { key: phase, style: css.phase(isActive, isDone) }, [
+          h('div', { key: 'l', style: css.phaseLabel }, t(`phase.${phase}`)),
+          h('div', { key: 'v', style: { fontSize: 11, color: isDone ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-label-tertiary)' } },
+            isDone ? '✓' : isActive ? '●' : '○')
+        ])
+      }))
+    }
+
+    function StepsCard({ todos, t }) {
+      const done = todos.filter(item => item.status === 'completed').length
+      const pct = todos.length === 0 ? 0 : Math.round((done / todos.length) * 100)
+      return h('section', { style: css.card }, [
+        h('div', { key: 'h', style: css.cardTitleRow }, [
+          h('span', { key: 't', style: css.cardTitle }, t('steps.title')),
+          h('span', { key: 'm', style: css.cardMeta }, `${done} / ${todos.length} · ${pct}%`)
+        ]),
+        h('div', { key: 'p', style: css.progressTrack }, h('div', { style: css.progressFill(pct) })),
+        todos.length === 0
+          ? h('p', { key: 'e', style: { margin: '4px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, t('steps.empty'))
+          : h('div', { key: 'l', style: css.stepList }, todos.map((item, index) =>
+              h('div', { key: `${index}-${item.content ?? ''}`.slice(0, 120), style: css.step(item.status) }, [
+                h('span', { key: 'd', style: { paddingTop: 4 }, children: statusDot(item.status) }),
+                h('span', { key: 'c', style: css.stepText(item.status) }, String(item.content ?? ''))
+              ])))
+      ])
+    }
+
+    function AgentCard({ sessionEntry, parentTitle, t }) {
+      const running = Boolean(sessionEntry && sessionEntry.running)
+      const name = sessionEntry?.title || (sessionEntry && `agent ${String(sessionEntry.sessionId).slice(0, 8)}`) || 'agent'
+      return h('div', { style: css.agentRow }, [
+        h('div', { key: 'l', style: { minWidth: 0 } }, [
+          h('div', { key: 'n', style: css.agentName }, name),
+          h('div', { key: 'm', style: css.agentMeta }, [
+            sessionEntry?.origin === 'subagent' ? 'pstack_agent · ' : '',
+            running ? t('agents.running') : t('agents.done')
+          ].join(''))
+        ]),
+        h('span', { key: 's', style: css.status }, [
+          h('span', { key: 'd', style: css.dot(running ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-idle-primary)') }),
+          running ? t('agents.running') : t('agents.done')
+        ])
+      ])
+    }
+
+    function DataCard({ stats, usage, pressure, breakdown, t }) {
+      const contextTokens = pressure?.projectedTokens ?? pressure?.pressureTokens
+      const capacity = pressure?.contextWindow
+      const contextLabel = typeof contextTokens === 'number'
+        ? (typeof capacity === 'number' && capacity > 0
+            ? `${fmtTokens(contextTokens)} / ${fmtTokens(capacity)} (${Math.round((contextTokens / capacity) * 100)}%)`
+            : fmtTokens(contextTokens))
+        : '—'
+      const composition = breakdown
+        ? `${fmtTokens(breakdown.systemTokens)} sys · ${fmtTokens(breakdown.toolsTokens)} tools · ${fmtTokens(breakdown.messageTokens)} msgs`
+        : ''
+      const tiles = [
+        { key: 'ctx', label: t('data.context'), value: contextLabel, sub: composition },
+        { key: 'out', label: t('data.output'), value: fmtTokens(usage?.outputTokens), sub: '' },
+        { key: 'in', label: t('data.input'), value: fmtTokens(
+            (usage?.uncachedInputTokens ?? 0) + (usage?.cacheReadTokens ?? 0) + (usage?.cacheWriteTokens ?? 0)),
+          sub: usage ? `${fmtTokens(usage.cacheReadTokens)} cache read` : '' },
+        { key: 'turns', label: t('data.turns'), value: stats ? `${stats.turns ?? 0} / ${stats.steps ?? 0}` : '—', sub: '' },
+        { key: 'llm', label: t('data.llm'), value: fmtMs(stats?.llmMs), sub: stats?.ttftSteps ? `ttft ${fmtMs(stats.ttftMs / Math.max(1, stats.ttftSteps))}` : '' },
+        { key: 'tools', label: t('data.tools'), value: fmtMs(stats?.toolMs), sub: stats?.decodeTokens ? `${fmtTokens(stats.decodeTokens)} decoded` : '' }
+      ]
+      return h('section', { style: css.card }, [
+        h('div', { key: 'h', style: css.cardTitleRow }, h('span', { style: css.cardTitle }, t('data.title'))),
+        h('div', { key: 'g', style: css.tileGrid }, tiles.map(tile =>
+          h('div', { key: tile.key, style: css.tile }, [
+            h('div', { key: 'l', style: css.tileLabel }, tile.label),
+            h('div', { key: 'v', style: css.tileValue }, tile.value),
+            tile.sub ? h('div', { key: 's', style: css.tileSub }, tile.sub) : null
+          ])))
+      ])
+    }
+
+    function PstackView(props) {
+      const { useProjection, useSession, t } = props
+      const todos = useProjection('todos') ?? []
+      const catalog = useProjection('subagentCatalog') ?? []
+      const stats = useProjection('sessionStats')
+      const usage = useProjection('tokenUsage')
+      const pressure = useProjection('contextPressure')
+      const breakdown = useProjection('contextBreakdown')
+      const session = useSession(snapshot => snapshot)
+      const running = Boolean(session && session.running)
+
+      const hooks = props.hooks
+      const listSnapshot = useSyncExternalStore(
+        hooks?.sessionsList?.subscribe ?? (() => () => {}),
+        hooks?.sessionsList?.getSnapshot ?? (() => undefined),
+        hooks?.sessionsList?.getSnapshot ?? (() => undefined)
+      )
+
+      const childIds = useMemo(
+        () => catalog.map(entry => String(entry.id)).join(','),
+        [catalog]
+      )
+      const refreshed = useRef(new Set())
+      useEffect(() => {
+        if (!hooks?.refresh) return
+        for (const id of childIds.split(',').filter(Boolean)) {
+          if (refreshed.current.has(id)) continue
+          refreshed.current.add(id)
+          try { void hooks.refresh(id) } catch { /* projection refresh is best effort */ }
+        }
+      }, [childIds, hooks])
+
+      const entries = (listSnapshot && Array.isArray(listSnapshot.items)) ? listSnapshot.items : []
+      const byId = useMemo(() => {
+        const map = new Map()
+        for (const entry of entries) map.set(String(entry.sessionId), entry)
+        return map
+      }, [entries])
+      const children = catalog
+        .map(entry => byId.get(String(entry.id)) ?? { sessionId: entry.id, title: entry.label || entry.name, origin: 'subagent' })
+        .filter(Boolean)
+      const parentEntry = entries.find(entry => String(entry.sessionId) === String(props.sessionId))
+      const runningChildren = children.filter(child => child.running).length
+
+      return h('div', { style: css.root }, [
+        h('header', { key: 'h', style: css.header }, [
+          h('div', { key: 'l' }, [
+            h('div', { key: 't', style: css.titleRow }, [
+              h('span', { key: 'x', style: css.title }, t('title')),
+              h('span', { key: 'b', style: css.status }, [
+                h('span', { key: 'd', style: css.dot(running ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-idle-primary)') }),
+                running ? t('live') : t('idle')
+              ])
+            ]),
+            h('div', { key: 's', style: css.subtitle }, t('subtitle'))
+          ]),
+          h('div', { key: 'r', style: { display: 'flex', gap: 8, flexWrap: 'wrap' } }, [
+            h('span', { key: 'agents', style: css.status }, `${t('agents.title')} ${children.length}`),
+            h('span', { key: 'run', style: css.status }, `${t('agents.running')} ${runningChildren}`)
+          ])
+        ]),
+        h(PhaseRail, { key: 'rail', todos, t }),
+        h('div', { key: 'grid', style: css.grid }, [
+          h(StepsCard, { key: 'steps', todos, t }),
+          h('div', { key: 'right', style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } }, [
+            h('section', { key: 'agents', style: css.card }, [
+              h('div', { key: 'h', style: css.cardTitleRow }, [
+                h('span', { key: 't', style: css.cardTitle }, t('agents.title')),
+                h('span', { key: 'm', style: css.cardMeta }, `${children.length} child` + (children.length === 1 ? '' : 'ren'))
+              ]),
+              h(AgentCard, { key: 'parent', sessionEntry: parentEntry, t }),
+              children.length === 0
+                ? h('p', { key: 'e', style: { margin: '2px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, t('agents.empty'))
+                : children.map((child, index) => h(AgentCard, { key: `${child.sessionId}-${index}`, sessionEntry: child, t }))
+            ]),
+            h(DataCard, { key: 'data', stats, usage, pressure, breakdown, t })
+          ])
+        ]),
+        todos.length === 0
+          ? h('div', { key: 'empty', style: css.emptyBox }, [
+              h('div', { key: 't', style: { fontWeight: 650 } }, t('empty.mode')),
+              h('div', { key: 'b', style: { color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } },
+                h('span', null, t('steps.empty')))
+            ])
+          : null,
+        h('div', { key: 'hint', style: css.hint }, t('hint'))
+      ])
+    }
+
+    return {
+      inject: ['slots', 'locale', 'sessions'],
+      apply(ctx) {
+        ctx.effect(() => ctx.locale.register(NS, LOCALES), 'pstack-dsh: dictionaries')
+        const t = ctx.locale.bind(NS)
+        const sessionsList = {
+          getSnapshot: () => ctx.sessions.list.getSnapshot(),
+          subscribe: listener => ctx.sessions.list.subscribe(listener)
+        }
+        ctx.slots.inject('conversation.view', () => ctx.slots.register({
+          name: 'conversation.view',
+          id: 'pstack',
+          order: 20,
+          locale: NS,
+          label: () => t('view.pstack'),
+          inject: () => ({
+            hooks: { sessionsList },
+            refresh: (sessionId) => ctx.sessions.refreshProjections(sessionId)
+          })
+        }, PstackView))
+      }
+    }
+  }
+})

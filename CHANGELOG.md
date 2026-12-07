@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 — 2026-12-07
+
+### Added
+
+- **pstack Conversation View tab**: a read-only execution view registered on
+  the `conversation.view` slot. It renders the pstack phase rail, the playbook
+  steps from the `todos` projection, the `pstack_agent` formation from
+  `subagentCatalog`, and session data from `sessionStats`, `tokenUsage`,
+  `contextPressure`, and `contextBreakdown`.
+- Browser half shipped as plain ESM (`client.js`) through the `dsh.client`
+  manifest; no build step, host-provided React.
+- English and Chinese locale dictionaries for the tab.
+
 ## 0.1.0 — 2026-12-07
 
 First DeepSeek Harness port of pstack `0.15.51`

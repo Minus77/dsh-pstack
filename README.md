@@ -22,6 +22,17 @@ Markdown 写成，没有运行时代码。它原本按 Cursor 的工具、模型
 - **可验证的移植**：`lint` 禁止 Cursor 残留，`verify` 校验 60 个技能，`compat`
   对照安装的 DSH 版本，`upstream-report` 报告上游变更。
 
+## pstack Tab（执行视图）
+
+安装 bundle 后，每个会话的标签栏会多一个 **pstack** 页（与「对话 / 轨迹 / 上下文 / 编队」并列）：
+
+- **流程轨**：触发 → 选 playbook → 执行 → 验证 → 交付，高亮当前阶段。
+- **Playbook 步骤**：从 `todos` projection 读取，显示进度条、当前步骤与完成状态。
+- **Agent 编队**：本会话 + `pstack_agent` 子代理，运行状态与完成情况。
+- **会话数据**：上下文占用、输入/输出 token、轮次/步骤、模型与工具耗时。
+
+页面只读：数据全部来自 DSH 的 session projection（`todos`、`subagentCatalog`、`sessionStats`、`tokenUsage`、`contextPressure`、`contextBreakdown`），不写回任何状态。数据为空时会提示用 `/poteto-mode` 启动。
+
 ## 安装
 
 要求：DeepSeek Harness `0.2.2-rc.5`（`engines.dsh: >=0.2.2-rc.5 <0.3.0`），

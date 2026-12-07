@@ -1,6 +1,6 @@
 {
   "name": "@minus77/pstack-dsh",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "DeepSeek Harness port of pstack: poteto's rigorous engineering skills, playbooks, and principles.",
   "private": true,
   "type": "module",
@@ -29,7 +29,8 @@
     "dsh": ">=0.2.2-rc.5 <0.3.0"
   },
   "dependencies": {
-    "yaml": "^2.8.0"
+    "yaml": "^2.8.0",
+    "zod": "^4.6.6"
   },
   "scripts": {
     "verify": "node scripts/verify-skills.mjs --expect 60 --policy",

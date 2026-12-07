@@ -55,7 +55,8 @@ apply({
       provider = create({ signal: new AbortController().signal, invalidate() {} })
       return () => {}
     }
-  }
+  },
+  sessionProjections: { register: async () => ({ dispose: async () => {} }) }
 })
 if (!provider) throw new Error('apply() did not register a provider')
 

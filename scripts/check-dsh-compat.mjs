@@ -148,6 +148,46 @@ else {
   notes.push(`provider lists ${candidates.length} skills and loads every body`)
 }
 
+// ---- 4. preset rows --------------------------------------------------------
+// Each preset mounts packages from this DSH installation, and a mounted row's
+// `config` is validated by that package's own Schemastery `Config` when the row
+// activates. A row that omits a field the installed DSH requires therefore
+// installs cleanly and only throws when the preset is mounted — the failure
+// `pstack_agent` showed as "tool-fs-search: invalid config". Validate every
+// preset plugin row against its schema here instead.
+const { parse: parseYaml } = await import('yaml')
+const { createRequire } = await import('node:module')
+const { pathToFileURL } = await import('node:url')
+const patchLayers = parseYaml(readFileSync(join(pkgRoot, 'cordis.patch.yml'), 'utf8'), { logLevel: 'silent' })
+const presetRows = (patchLayers ?? [])
+  .flatMap((layer) => layer?.insert ?? [])
+  .filter((row) => row?.name === '@deepseek-ai/dsh-agent-preset')
+if (presetRows.length === 0) problems.push('cordis.patch.yml declares no @deepseek-ai/dsh-agent-preset row')
+const resolveFromDsh = createRequire(join(dshDir, 'package.json'))
+let validatedRows = 0
+for (const preset of presetRows) {
+  for (const plugin of preset?.config?.plugins ?? []) {
+    if (typeof plugin?.name !== 'string' || typeof plugin.id !== 'string') continue
+    let entry
+    try {
+      entry = resolveFromDsh.resolve(plugin.name)
+    } catch {
+      problems.push(`${preset.id}/${plugin.id}: ${plugin.name} does not resolve from this DSH installation`)
+      continue
+    }
+    const module = await import(pathToFileURL(entry).href)
+    if (typeof module.Config !== 'function') continue
+    try {
+      module.Config(plugin.config ?? {})
+      validatedRows += 1
+    } catch (error) {
+      const detail = String(error?.message ?? error).split('\n').map((line) => line.trim()).filter(Boolean)
+      problems.push(`${preset.id}/${plugin.id} (${plugin.name}): ${detail.join(' ')}`)
+    }
+  }
+}
+notes.push(`validated ${validatedRows} preset plugin row(s) against their schemas`)
+
 if (problems.length > 0) {
   for (const problem of problems) console.error(`FAIL ${problem}`)
   console.error(`\n${problems.length} compatibility problem(s)`)

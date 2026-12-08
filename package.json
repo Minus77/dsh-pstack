@@ -1,7 +1,7 @@
 {
   "name": "@minus77/pstack-dsh",
-  "version": "0.3.0",
-  "description": "DeepSeek Harness port of pstack: poteto's rigorous engineering skills, playbooks, and principles.",
+  "version": "0.3.1",
+  "description": "pstack for DeepSeek Harness: 60 rigorous skills, 22 playbooks, 24 principles, a conditional pstack execution view, and pstack_agent delegation.",
   "private": true,
   "type": "module",
   "main": "lib/index.js",
@@ -19,7 +19,7 @@
     "port",
     "cordis.patch.yml",
     "README.md",
-    "README.en.md",
+    "README_en.md",
     "NOTICE",
     "LICENSE",
     "upstream.json"
@@ -50,5 +50,10 @@
         "@deepseek-ai/dsh-client-ui-conversation"
       ]
     }
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Minus77/dsh-pstack.git"
+  },
+  "homepage": "https://github.com/Minus77/dsh-pstack#readme"
 }

@@ -10,7 +10,7 @@ The tab is read-only. It renders the pstack execution state of that Session
 from projections the Host already publishes; it owns no Host service, writes no
 session state, and never calls a model.
 
-![pstack tab with an active playbook](../docs/ui/pstack-tab.png)
+![pstack tab with an active playbook](screenshots/03-tab.png)
 
 *Screenshot: demo data, captured while the view was under development.*
 
@@ -34,8 +34,12 @@ the main-view Session reports `pstackActivity.active` and removed otherwise.
 Switching to a conversation that never used pstack therefore removes the tab;
 switching back restores it.
 
-![hidden on a plain session](ui/tab-hidden.png)
-![visible after /poteto-mode](ui/tab-visible.png)
+![hidden on a plain session](screenshots/01-hidden.png)
+![visible after /poteto-mode](screenshots/02-appears.png)
+
+The English UI follows the DSH locale:
+
+![English UI](screenshots/04-english.png)
 
 ## What it shows
 
@@ -57,7 +61,7 @@ Before `/poteto-mode` runs, the rail is neutral, the steps card explains how to
 start, and the formation shows only this conversation. The metrics bar shows
 dashes or zeros rather than invented values.
 
-![pstack tab before a run](../docs/ui/pstack-tab-empty.png)
+![pstack tab after /poteto-mode](screenshots/02-appears.png)
 
 ## Behaviour
 

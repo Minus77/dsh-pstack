@@ -99,7 +99,7 @@ pstack-dsh/
 ├── LICENSE                 # MIT，双版权：Lauren Tan + Lewis Wu
 ├── NOTICE                  # 来源与镜像链路、aa2246740 移植为事实参考的声明
 ├── README.md               # 中文为主
-├── README.en.md            # 英文
+├── README_en.md            # 英文
 └── CHANGELOG.md
 ```
 
@@ -113,7 +113,7 @@ pstack-dsh/
   "type": "module",
   "main": "lib/index.js",
   "exports": { ".": "./lib/index.js", "./package.json": "./package.json" },
-  "files": ["lib", "skills", "docs", "cordis.patch.yml", "README.md", "README.en.md", "NOTICE", "LICENSE", "port", "upstream.json"],
+  "files": ["lib", "skills", "docs", "cordis.patch.yml", "README.md", "README_en.md", "NOTICE", "LICENSE", "port", "upstream.json"],
   "engines": { "dsh": ">=0.2.2-rc.5 <0.3.0", "node": ">=22" },
   "dependencies": { "yaml": "^2.8.0" },
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
@@ -257,7 +257,7 @@ interrogate reviewers: inherit-parent, inherit-parent
 - 只读数据源：`todos`、`subagentCatalog`、`sessionStats`、`tokenUsage`、`contextPressure`、`contextBreakdown` + `ctx.sessions.list`（子代理状态/子代理 token）。
 - 布局：阶段轨 → 紧凑指标条 → Playbook 步骤 / Agent 编队 + 验证门禁；空状态提示 `/poteto-mode`。
 - 条件可见（v0.3）：Host 半边注册 `pstackActivity` projection（折叠 `user/message`、`skill` 工具调用、`pstack_agent` 调用，只认直接人类输入，stateVersion=2）；浏览器半边订阅当前主会话的该 projection，只有 active 时才注册 `conversation.view` 条目，切换会话时相应增删。没用过 pstack 的会话看不到 tab。
-- 验证：临时 `$DSH_HOME` web profile + agent-browser；实测"普通会话无 tab → /poteto-mode 后出现 → 切回普通会话消失 → 切回 pstack 会话恢复"，截图见 `docs/ui/`。不碰用户 profile。见 `docs/ui-tab.md`。
+- 验证：临时 `$DSH_HOME` web profile + agent-browser；实测"普通会话无 tab → /poteto-mode 后出现 → 切回普通会话消失 → 切回 pstack 会话恢复"，截图见 `docs/screenshots/`。不碰用户 profile。见 `docs/ui-tab.md`。
 
 ## 6. 改写契约
 
@@ -332,7 +332,7 @@ interrogate reviewers: inherit-parent, inherit-parent
 | 9 | `feat: DSH model settings and setup-pstack` | setup-pstack DSH 版 + `docs/harness/models-template.md` + 技能内模型引用改角色名 | verify + 人工核对默认值 |
 | 10 | `docs: adapt the guide to DSH` | docs/guide 11 篇 | 该目录 lint 0 |
 | 11 | `feat(scripts): upstream report and DSH compat check` | `scripts/upstream-report.mjs`、`scripts/check-dsh-compat.mjs`、upstream.json 定稿、port-map 定稿、allowlist 清空 | `npm run check` 全绿 |
-| 12 | `docs: bilingual README, NOTICE, CHANGELOG; v0.1.0` | README.md/README.en.md、NOTICE、CHANGELOG、tag `v0.1.0` | 安装说明 dry-run；lint allowlist 为空 |
+| 12 | `docs: bilingual README, NOTICE, CHANGELOG; v0.1.0` | README.md/README_en.md、NOTICE、CHANGELOG、tag `v0.1.0` | 安装说明 dry-run；lint allowlist 为空 |
 
 ## 9. 团队执行（Agent Teams）
 
@@ -366,7 +366,7 @@ interrogate reviewers: inherit-parent, inherit-parent
 2. v0.1 不做 GUI 设置页，模型配置走 `~/.agents/pstack-models.md`。
 3. `statechart/scripts/test` fixtures 不随包发布。
 4. `watch-pr` 脚本保留并要求 Node ≥ 22，不再要求 bun；`bootstrap.ts` 改 node。
-5. commit message 用英文 Conventional Commits；README 中文为主 + `README.en.md`，技术文档英文。
+5. commit message 用英文 Conventional Commits；README 中文为主 + `README_en.md`，技术文档英文。
 6. 版本 `0.1.0`，tag `v0.1.0`。
 7. 12 个 commit，逐批 push `main`（如你要 PR 流程请现在说）。
 8. 上游基线：`backnotprop/pstack` 分支 `main` @ `bbbb41f4b3545c444bbe0ffb6d67b2129af06c76`（2026-12-06，v0.15.51），只导入该快照，不做逐日跟随。

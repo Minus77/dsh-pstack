@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.1 — 2026-12-08
+
+### Changed
+
+- Documentation rewritten in the style of the sibling
+  [prompt-optimizer](https://github.com/Minus77/dsh-prompt-optimize): bilingual
+  entry (**中文** / English), numbered effect screenshots under
+  `docs/screenshots/`, feature and install tables, and a screenshot walkthrough
+  of the conditional tab.
+- `README.en.md` renamed to `README_en.md` to match the bilingual naming used by
+  the other DSH plugins in this account; both READMEs link to each other.
+- Screenshots now served from `raw.githubusercontent.com` so they render on
+  GitHub and in package previews; `docs/screenshots.json` lists them.
+- Real-state screenshots added: a plain conversation without the tab, the tab
+  after `/poteto-mode`, and the English UI in both states. The running view is
+  labelled as demo data.
+
 ## 0.3.0 — 2026-12-07
 
 ### Changed

@@ -2,7 +2,8 @@
   "name": "@minus77/pstack-dsh",
   "version": "0.3.1",
   "description": "pstack for DeepSeek Harness: 60 rigorous skills, 22 playbooks, 24 principles, a conditional pstack execution view, and pstack_agent delegation.",
-  "private": true,
+  "license": "MIT",
+  "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "pstack", "skills", "agent"],
   "type": "module",
   "main": "lib/index.js",
   "exports": {

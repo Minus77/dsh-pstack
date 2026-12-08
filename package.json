@@ -1,7 +1,7 @@
 {
   "name": "@minus77/pstack-dsh",
-  "version": "0.3.3",
-  "description": "pstack for DeepSeek Harness: 60 rigorous skills, 22 playbooks, 24 principles, a conditional pstack execution view, and pstack_agent delegation.",
+  "version": "0.3.4",
+  "description": "pstack 的 DeepSeek Harness 非官方移植：60 个技能、22 个 playbook、24 条原则全部 DSH 化；pstack_agent 委派、按角色配模型，以及只在用过 pstack 的会话里出现的执行视图 tab。 · Unofficial DeepSeek Harness port of pstack: 60 skills, 22 playbooks, 24 principles, pstack_agent delegation, per-role model routing, and an execution-view tab for sessions that used pstack.",
   "license": "MIT",
   "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "pstack", "skills", "agent"],
   "type": "module",
@@ -9,7 +9,8 @@
   "exports": {
     ".": "./lib/index.js",
     "./package.json": "./package.json",
-    "./client": "./client.js"
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "lib",
@@ -17,6 +18,7 @@
     "skills",
     "agents",
     "docs",
+    "locale",
     "port",
     "cordis.patch.yml",
     "README.md",

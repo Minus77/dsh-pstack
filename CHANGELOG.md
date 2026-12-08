@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.4 — 2026-12-09
+
+### Changed
+
+- Plugin metadata is bilingual now. `package.json` carries one Chinese sentence
+  followed by its English counterpart, so the plugin market's installed-row
+  fallback shows both languages, and `locale/zh.json` / `locale/en.json` declare
+  `meta.title` and `meta.description` so Settings → Plugins shows the copy in
+  the interface language instead of the English package description.
+- The description still names what the plugin is: 60 skills, 22 playbooks,
+  24 principles, `pstack_agent` delegation, per-role models, and the conditional
+  execution-view tab.
+
 ## 0.3.3 — 2026-12-09
 
 ### Fixed

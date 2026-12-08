@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "pstack",
+    "description": "Ports pstack to DeepSeek Harness: 60 skills, 22 playbooks and 24 principles rewritten for DSH tool names; pstack_agent delegation with coding and read-only review presets; per-role model routing; and an execution-view tab that appears only in sessions that used pstack."
+  }
+}

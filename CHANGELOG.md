@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.2 — 2026-12-09
+
+### Changed
+
+- Published to npm as `@minus77/pstack-dsh`: dropped `private: true`, added the
+  `license` and `keywords` fields, and pointed both READMEs at the package name
+  for a plugin-manager install.
+- The install docs no longer describe the bundle as private-only: they name the
+  scoped package and keep the GitHub tag as the bypass for direct installs
+  (`github:Minus77/dsh-pstack#v0.3.2`).
+- Listed in the DSH plugin market index, so the plugin is installable and
+  searchable from Plugins → Discover.
+
 ## 0.3.1 — 2026-12-08
 
 ### Changed

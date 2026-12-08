@@ -26,7 +26,7 @@ pstack 是 poteto 的一套"反 slop"工程纪律：60 个技能、22 个 playbo
 
 ### 非目标
 
-- 不发布 npm（`pstack-dsh` 名字已被 aa2246740 的移植占用）；安装走 GitHub tag 或本地目录。
+- npm 包名带 scope（`@minus77/pstack-dsh`），0.3.2 起发布；无 scope 的 `pstack-dsh` 属于 aa2246740 的移植，不可混装。
 - 不移植 `automations/benny`（Cursor Automations 运行时专属），不移植 `mirror-assets`、`docs/guide` 图片、`.cursor-plugin/`、`SYNC-LOG.md`。
 - v0.1 不做 GUI 设置页；模型配置用文件（`~/.agents/pstack-models.md`）。GUI 留到 v0.2。
 - 不改用户 profile，不在交付流程里自动安装 bundle；端到端安装由用户点一次。
@@ -126,7 +126,7 @@ pstack-dsh/
 }
 ```
 
-`private: true` 防止误发布；安装靠本地目录或 GitHub tag，不需要 npm。
+0.3.2 起去掉 `private: true` 并发布到 npm；安装也可走本地目录或 GitHub tag。
 
 ### 5.3 cordis.patch.yml（核心行）
 
@@ -362,7 +362,7 @@ interrogate reviewers: inherit-parent, inherit-parent
 
 ## 12. Builder 已做的决定（可否决）
 
-1. 包名 `@minus77/pstack-dsh`（不发布 npm，`private: true`）。
+1. 包名 `@minus77/pstack-dsh`（0.3.2 起发布到 npm）。
 2. v0.1 不做 GUI 设置页，模型配置走 `~/.agents/pstack-models.md`。
 3. `statechart/scripts/test` fixtures 不随包发布。
 4. `watch-pr` 脚本保留并要求 Node ≥ 22，不再要求 bun；`bootstrap.ts` 改 node。

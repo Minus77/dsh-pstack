@@ -92,11 +92,14 @@ Node.js `>= 22`, and a Web or Desktop profile.
 
 ### 1. Install through the plugin manager (recommended)
 
-DSH → Settings → Plugins → Add plugin, then enter:
+DSH → Settings → Plugins → Add plugin, then enter the package name:
 
 ```text
-github:Minus77/dsh-pstack#v0.3.1
+@minus77/pstack-dsh
 ```
+
+To install straight from the GitHub tag instead, enter
+`github:Minus77/dsh-pstack#v0.3.2`.
 
 Restart or reload when the app asks.
 
@@ -136,8 +139,9 @@ Restart that profile's Harness.
 
 </details>
 
-> No npm release: the `pstack-dsh` name belongs to another community port. This
-> package is `private: true` and installs from a local directory or a GitHub tag.
+> The npm package is the scoped `@minus77/pstack-dsh`. The unscoped
+> `pstack-dsh` belongs to another community port; they are not the same package
+> and should not be installed together.
 
 ### 2. Verify the install
 
@@ -196,8 +200,8 @@ faking a cross-vendor verdict. Full template:
 
 ### Update and uninstall
 
-- Update: add the new tag address (for example `#v0.3.1`) in the plugin
-  manager, or update the local checkout and reinstall.
+- Update: re-add `@minus77/pstack-dsh` in the plugin manager, or update the
+  local checkout and reinstall.
 - Uninstall: remove `@minus77/pstack-dsh` in the plugin manager. Skills and the
   tab disappear; existing session logs are untouched.
 

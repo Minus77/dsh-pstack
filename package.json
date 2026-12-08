@@ -23,7 +23,8 @@
     "README_en.md",
     "NOTICE",
     "LICENSE",
-    "upstream.json"
+    "upstream.json",
+    "screenshots.json"
   ],
   "engines": {
     "node": ">=22",

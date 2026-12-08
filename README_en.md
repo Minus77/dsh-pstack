@@ -99,7 +99,7 @@ DSH → Settings → Plugins → Add plugin, then enter the package name:
 ```
 
 To install straight from the GitHub tag instead, enter
-`github:Minus77/dsh-pstack#v0.3.2`.
+`github:Minus77/dsh-pstack#v0.3.3`.
 
 Restart or reload when the app asks.
 

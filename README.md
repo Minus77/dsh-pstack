@@ -92,7 +92,7 @@ DSH → 设置 → 插件 → 添加插件，输入包名：
 @minus77/pstack-dsh
 ```
 
-装完重启或按提示刷新页面。要从 GitHub tag 直装（不经 npm），输入 `github:Minus77/dsh-pstack#v0.3.2`。
+装完重启或按提示刷新页面。要从 GitHub tag 直装（不经 npm），输入 `github:Minus77/dsh-pstack#v0.3.3`。
 
 <details>
 <summary>本地目录安装（开发 / 离线）</summary>
@@ -180,7 +180,7 @@ swarm workers: inherit-parent
 
 ### 更新与卸载
 
-- 更新：插件管理器里重新添加 `@minus77/pstack-dsh` 拉取最新版；从 tag 装的则换成新 tag 地址（例如 `#v0.3.2`）。
+- 更新：插件管理器里重新添加 `@minus77/pstack-dsh` 拉取最新版；从 tag 装的则换成新 tag 地址（例如 `#v0.3.3`）。
 - 卸载：插件管理器移除 `@minus77/pstack-dsh`；技能与 tab 一并消失，已产生的会话日志不受影响。
 
 ## 技能组成

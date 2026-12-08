@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.3 — 2026-12-09
+
+### Fixed
+
+- `pstack_agent` no longer fails before the child agent starts. Both presets
+  mounted `@deepseek-ai/dsh-tool-fs-search` and `@deepseek-ai/dsh-tool-todo`
+  without `config`, and DSH 0.2.2-rc.5 treats `sampleOverCapGlobResults` and
+  `allowParallelInProgress` as required, so every delegation died with
+  `tool-fs-search: invalid config` / `tool-todo: invalid config`. The presets
+  now pass the same values dsh's own presets use (`false` and `true`).
+- `npm run compat` now validates every preset plugin row against that package's
+  Schemastery `Config` from the installed DSH. A preset that omits a required
+  field fails the gate instead of the first `pstack_agent` call.
+
 ## 0.3.2 — 2026-12-09
 
 ### Changed

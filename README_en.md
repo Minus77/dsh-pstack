@@ -6,6 +6,8 @@
 
 A DeepSeek Harness port of poteto's [pstack](https://github.com/backnotprop/pstack): 60 skills, 22 playbooks and 24 principles. Every skill body is rewritten for DSH, delegation runs through `pstack_agent` and agent presets, models are configured per role, and the bundle adds a pstack execution view that only appears once a conversation has actually used pstack — plus four verifiable port gates.
 
+The methodology comes from poteto (Lauren Tan), a React core team member known in Chinese-speaking communities as 土豆姐. AI makes it easy to ship piles of code that look right and are wrong. Her approach runs the other way: if you want to go fast, go deep first. Write less code, and make it right. Reproduce the problem, fix the root cause, verify against the real artifact, and only then fan out to parallel agents you can trust. pstack is that approach written down as 60 skills, 22 playbooks and 24 principles. This repository is an unofficial DeepSeek Harness port. It changes only the call layer (DSH tool names, agent presets, per-role model settings) and leaves the methodology and the playbook steps alone.
+
 How to use the playbooks, step by step: [the guide](./docs/guide/README.md). How the call layer maps to DSH: [the adaptation contract](./docs/harness/dsh.md).
 
 ![pstack execution view](https://raw.githubusercontent.com/Minus77/dsh-pstack/main/docs/screenshots/03-tab.png)
@@ -14,7 +16,7 @@ How to use the playbooks, step by step: [the guide](./docs/guide/README.md). How
 
 ## Why
 
-pstack is not code; it is a rigorous engineering discipline: understand the problem first, write less but better code, verify against the real artifact, then parallelize. It was written against Cursor tool names, model slugs and subagent types — copied verbatim into DSH, the model would follow dead instructions such as `~/.cursor/rules`, `subagent_type` and `claude-*`.
+pstack is not code. It is the engineering discipline 土豆姐 uses every day, written down as an anti-slop workflow: understand the problem first, write less but better code, verify against the real artifact, then parallelize. It was written against Cursor tool names, model slugs and subagent types — copied verbatim into DSH, the model would follow dead instructions such as `~/.cursor/rules`, `subagent_type` and `claude-*`.
 
 This port replaces **only the call layer**, keeping the strategy, quality bar and playbook steps intact:
 
@@ -273,7 +275,7 @@ an automatic merge — see `port/port-map.md`.
 
 ## Credits and license
 
-- Skills, playbooks, principles and personas: poteto (Lauren Tan), MIT, from
+- Skills, playbooks, principles and personas: poteto (Lauren Tan, 土豆姐), MIT, from
   [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack)
   via the [backnotprop/pstack](https://github.com/backnotprop/pstack) mirror @
   `bbbb41f` (v0.15.51).

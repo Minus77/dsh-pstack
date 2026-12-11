@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Docs and storefront copy now open with the provenance: pstack is poteto's
+  (Lauren Tan, 土豆姐) AI engineering methodology ported to DeepSeek Harness.
+  Both READMEs gained an intro paragraph on where the methodology comes from,
+  and the `package.json` description plus both locale `meta.description`
+  values now carry the same opening line, so the plugin market, the npm page
+  and Settings → Plugins all say it in one glance. No code, skills or tab
+  behaviour changed.
+
 ## 0.3.4 — 2026-12-09
 
 ### Changed

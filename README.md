@@ -6,6 +6,8 @@
 
 poteto 的 [pstack](https://github.com/backnotprop/pstack)（60 个技能、22 个 playbook、24 条原则）的 DeepSeek Harness 移植。技能正文全部 DSH 化，子代理走 `pstack_agent` + agent preset，模型按角色配置，并带一个**用过 pstack 才出现**的执行视图 tab，以及四道可验证的移植门禁。
 
+这套方法论来自土豆姐 [poteto](https://github.com/poteto)（Lauren Tan），React 核心团队成员。AI 很容易写出一大堆看起来对、其实不对的代码。她的做法正好相反：想快，先深入。写更少、更对的代码，先复现再修根因，改完用真实产物验证，确认可信之后再并行。pstack 是她把这套做法写成的成套技能与流程：60 个技能、22 个 playbook、24 条原则。本仓库是它的非官方 DeepSeek Harness 移植，只换调用层（工具名、子代理 preset、按角色的模型配置），方法论本身和 playbook 步骤不动。
+
 玩法怎么用、每一步做什么：见 [使用指南](./docs/guide/README.md)。DSH 调用层怎么映射：见 [改写契约](./docs/harness/dsh.md)。
 
 ![pstack 执行视图](https://raw.githubusercontent.com/Minus77/dsh-pstack/main/docs/screenshots/03-tab.png)
@@ -14,7 +16,7 @@ poteto 的 [pstack](https://github.com/backnotprop/pstack)（60 个技能、22 �
 
 ## 它解决什么问题
 
-pstack 不是代码，是一套"反 slop"的工程纪律：先把问题想清楚、写更少但更对的代码、用真实产物验证、再并行。它原本按 Cursor 的工具名、模型 slug、子代理类型写成，直接搬进 DSH 会让模型照抄 `~/.cursor/rules`、`subagent_type`、`claude-*` 这类无效指令。
+pstack 不是代码，是土豆姐把自己日常的工程纪律写成的一套"反 slop"流程：先把问题想清楚、写更少但更对的代码、用真实产物验证、再并行。它原本按 Cursor 的工具名、模型 slug、子代理类型写成，直接搬进 DSH 会让模型照抄 `~/.cursor/rules`、`subagent_type`、`claude-*` 这类无效指令。
 
 这个移植只替换**调用层**，不动策略、质量标准和 playbook 步骤：
 
@@ -237,7 +239,7 @@ docs/                设计、改写契约、指南、tab 说明
 
 ## 许可与致谢
 
-- 技能、playbook、原则与 persona 来自 poteto（Lauren Tan），MIT，出处
+- 技能、playbook、原则与 persona 来自土豆姐 poteto（Lauren Tan），MIT，出处
   [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack)，镜像 [backnotprop/pstack](https://github.com/backnotprop/pstack) @ `bbbb41f`（v0.15.51）。
 - 本移植（bundle、provider、presets、改写、tab、脚本）© Lewis Wu，MIT。完整来源链见 [NOTICE](./NOTICE)。
 - 先前社区移植 [aa2246740/pstack-dsh](https://github.com/aa2246740/pstack-dsh) 仅作事实参考，未复制代码或文案。

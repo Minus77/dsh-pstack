@@ -1,7 +1,7 @@
 {
   "name": "@minus77/pstack-dsh",
   "version": "0.3.4",
-  "description": "pstack 的 DeepSeek Harness 非官方移植：60 个技能、22 个 playbook、24 条原则全部 DSH 化；pstack_agent 委派、按角色配模型，以及只在用过 pstack 的会话里出现的执行视图 tab。 · Unofficial DeepSeek Harness port of pstack: 60 skills, 22 playbooks, 24 principles, pstack_agent delegation, per-role model routing, and an execution-view tab for sessions that used pstack.",
+  "description": "土豆姐 poteto（Lauren Tan）的 pstack AI 工程方法论在 DeepSeek Harness 的非官方移植：60 个技能、22 个 playbook、24 条原则全部按 DSH 工具名重写；/poteto-mode 按任务路由到对应 playbook，先复现、修根因、用真实产物验证，pstack_agent 委派带编码与只读评审两个 preset，模型按角色配置，只读执行视图 tab 只在用过 pstack 的会话里出现。 · Unofficial DeepSeek Harness port of poteto's (Lauren Tan, 土豆姐) pstack AI engineering methodology: 60 skills, 22 playbooks and 24 principles rewritten for DSH tool names; /poteto-mode routes each task to a playbook (reproduce first, fix the root cause, verify on the real artifact); pstack_agent delegation with coding and read-only review presets, per-role model routing, and a read-only execution-view tab that appears only in sessions that used pstack.",
   "license": "MIT",
   "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "pstack", "skills", "agent"],
   "type": "module",

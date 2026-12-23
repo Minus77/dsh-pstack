@@ -15,14 +15,14 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const { useSyncExternalStore, useMemo, useRef, useEffect } = React
+    const { useMemo, useRef, useEffect } = React
 
     const NS = 'pstack'
     const LOCALES = {
       en: {
         'view.pstack': 'pstack',
         'title': 'pstack execution',
-        'subtitle': 'Playbook flow, delegation, and session data for this conversation',
+        'subtitle': 'Playbook flow, run trace, delegation, and session data for this conversation',
         'live': 'Running',
         'idle': 'Idle',
         'phase.trigger': 'Trigger',
@@ -41,6 +41,7 @@ window.__ModuleLoader__.load({
         'steps.current': 'current step',
         'agents.title': 'Agent formation',
         'agents.parent': 'this conversation',
+        'agents.parentRole': 'parent session',
         'agents.empty': 'No delegated children yet. pstack_agent spawns them for fan-out, review, and verification.',
         'agents.running': 'running',
         'agents.done': 'finished',
@@ -56,17 +57,26 @@ window.__ModuleLoader__.load({
         'data.stepsUnit': 'steps',
         'verify.title': 'Verification gates',
         'verify.empty': 'No verification step in the current playbook yet.',
-        'empty.mode': 'pstack is not running',
         'mode.active': 'pstack started',
         'steps.waiting': 'pstack started in this session. Steps appear here once /poteto-mode writes the playbook into the todo list.',
-        'empty.run': 'Start it with',
+        'direct.title': 'Direct skill run',
+        'direct.body': 'This session started with a pstack slash command, skill, or agent, not a playbook. Playbook phases, steps, and verification gates appear when /poteto-mode writes the playbook into the todo list.',
+        'trace.title': 'Run trace',
+        'trace.unit': 'events',
+        'trace.trigger': 'Trigger',
+        'trace.skill': 'Skill',
+        'trace.agent': 'Agent',
+        'trace.empty': 'No pstack activity recorded yet.',
+        'trace.agent.default': 'pstack_agent',
+        'trace.preset.poteto': 'poteto-agent',
+        'trace.preset.commentSicko': 'comment-sicko',
         'agents.children': 'subagents',
         'hint': 'Data reads this Session’s durable projections; nothing here is written back.'
       },
       zh: {
         'view.pstack': 'pstack',
         'title': 'pstack 执行视图',
-        'subtitle': '本会话的 playbook 流程、委派编队与数据',
+        'subtitle': '本会话的 playbook 流程、执行轨迹、委派编队与数据',
         'live': '运行中',
         'idle': '空闲',
         'phase.trigger': '触发',
@@ -85,6 +95,7 @@ window.__ModuleLoader__.load({
         'steps.current': '当前步骤',
         'agents.title': 'Agent 编队',
         'agents.parent': '本会话',
+        'agents.parentRole': '父会话',
         'agents.empty': '还没有委派子代理。pstack_agent 会在扇出、评审与验证时创建它们。',
         'agents.running': '运行中',
         'agents.done': '已结束',
@@ -100,18 +111,71 @@ window.__ModuleLoader__.load({
         'data.stepsUnit': '步',
         'verify.title': '验证门禁',
         'verify.empty': '当前 playbook 还没有验证步骤。',
-        'empty.mode': 'pstack 尚未启动',
         'mode.active': 'pstack 已启动',
         'steps.waiting': 'pstack 已启动，正在等待 playbook 步骤写入 todo 列表。',
-        'empty.run': '输入',
+        'direct.title': '单独技能调用',
+        'direct.body': '本会话通过 pstack 斜杠命令、技能或子代理启动，没有走 playbook。用 /poteto-mode 把 playbook 写进 todo 列表后，这里才显示阶段、步骤和验证门禁。',
+        'trace.title': '执行轨迹',
+        'trace.unit': '条',
+        'trace.trigger': '触发',
+        'trace.skill': '技能',
+        'trace.agent': '委派',
+        'trace.empty': '还没有记录到 pstack 活动。',
+        'trace.agent.default': 'pstack_agent',
+        'trace.preset.poteto': 'poteto-agent',
+        'trace.preset.commentSicko': 'comment-sicko',
         'agents.children': '个子代理',
         'hint': '数据来自本会话的持久 projection，这里不写回任何状态。'
       }
     }
 
     const PHASES = ['trigger', 'playbook', 'execute', 'verify', 'ship']
-    const VERIFY_WORDS = /verif|prove|test|review|benchmark|check|验证|评审|测试/i
-    const SHIP_WORDS = /ship|land|merge|open a pr|pr\b|交付|合并/i
+    const VERIFY_WORDS = /\b(?:verif(?:y|ies|ied|ication)|prove[ns]?|tests?|tested|review(?:s|ed|ing)?|benchmarks?|checks?|validate[sd]?)\b|验证|评审|测试|核验/i
+    const SHIP_WORDS = /\b(?:ship(?:ping)?|land(?:ing)?|merge(?:d|s|ing)?|pull request|pr)\b|交付|合并|上线/i
+    const ROLE_KEYS = {
+      'pstack-poteto-agent': 'trace.preset.poteto',
+      'pstack-comment-sicko': 'trace.preset.commentSicko'
+    }
+
+    function asItems(value) {
+      return Array.isArray(value) ? value.filter(item => item && typeof item === 'object') : []
+    }
+
+    function traceOf(activity) {
+      return activity && Array.isArray(activity.trace)
+        ? activity.trace.filter(entry => entry && typeof entry === 'object' && typeof entry.kind === 'string')
+        : []
+    }
+
+    function isPlaybookRun(activity) {
+      if (!activity || !activity.active) return false
+      const trace = traceOf(activity)
+      return trace.some(entry => entry.kind === 'trigger' && entry.name === 'poteto-mode') || activity.reason === 'slash:poteto-mode'
+    }
+
+    function directCommand(activity) {
+      const trace = traceOf(activity)
+      for (let index = trace.length - 1; index >= 0; index -= 1) {
+        if (trace[index].kind === 'trigger') return `/${trace[index].name}`
+      }
+      const skill = trace.find(entry => entry.kind === 'skill')
+      if (skill) return skill.name
+      if (activity?.reason === 'pstack_agent') return 'pstack_agent'
+      if (typeof activity?.reason === 'string' && activity.reason.startsWith('slash:')) return `/${activity.reason.slice(6)}`
+      return 'pstack'
+    }
+
+    function roleLabel(preset, t) {
+      if (!preset) return t('trace.agent.default')
+      return ROLE_KEYS[preset] ? t(ROLE_KEYS[preset]) : preset
+    }
+
+    function clockOf(value) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
+      const date = new Date(value)
+      if (Number.isNaN(date.getTime())) return '—'
+      return date.toLocaleTimeString(undefined, { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    }
 
     const css = {
       root: {
@@ -180,7 +244,7 @@ window.__ModuleLoader__.load({
       phaseDesc: { fontSize: 11, color: 'var(--dsw-alias-label-caption)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
       grid: {
         display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1.35fr) minmax(0, 1fr)',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
         gap: 12,
         alignItems: 'start'
       },
@@ -253,28 +317,43 @@ window.__ModuleLoader__.load({
       metricLabel: { fontSize: 11, color: 'var(--dsw-alias-label-tertiary)' },
       metricValue: { fontSize: 12.5, fontWeight: 650, fontVariantNumeric: 'tabular-nums' },
       metricSub: { fontSize: 11, color: 'var(--dsw-alias-label-caption)', fontVariantNumeric: 'tabular-nums' },
-      tile: {
-        border: '1px solid var(--dsw-alias-border-l1)',
-        borderRadius: 'var(--dsw-radius-md)',
-        padding: '10px 11px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 3,
-        minWidth: 0
-      },
-      tileLabel: { fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)' },
-      tileValue: { fontSize: 17, fontWeight: 650, letterSpacing: '-0.01em' },
-      tileSub: { fontSize: 11.5, color: 'var(--dsw-alias-label-caption)' },
       hint: { fontSize: 11.5, color: 'var(--dsw-alias-label-caption)', marginTop: 2 },
-      emptyBox: {
-        border: '1px dashed var(--dsw-alias-border-l2)',
-        borderRadius: 'var(--dsw-radius-lg)',
-        padding: '18px 16px',
+      directBanner: {
         display: 'flex',
-        flexDirection: 'column',
-        gap: 6,
-        background: 'var(--dsw-alias-bg-layer-1)'
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 16,
+        flexWrap: 'wrap',
+        padding: '12px 14px',
+        border: '1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, var(--dsw-alias-border-l1))',
+        borderRadius: 'var(--dsw-radius-lg)',
+        background: 'color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-bg-layer-1))'
       },
+      directTitle: { fontSize: 13.5, fontWeight: 650 },
+      directBody: { fontSize: 12.5, color: 'var(--dsw-alias-label-secondary)', marginTop: 2, maxWidth: 760 },
+      directCode: {
+        fontFamily: 'var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)',
+        fontSize: 12.5,
+        fontWeight: 600,
+        color: 'var(--dsw-alias-brand-primary)',
+        padding: '4px 9px',
+        borderRadius: 8,
+        background: 'color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent)',
+        whiteSpace: 'nowrap'
+      },
+      traceList: { display: 'flex', flexDirection: 'column', gap: 1, marginTop: 1 },
+      traceRow: {
+        display: 'grid',
+        gridTemplateColumns: '76px minmax(0, 1fr) auto',
+        gap: 10,
+        alignItems: 'baseline',
+        padding: '6px 4px',
+        borderBottom: '1px solid color-mix(in srgb, var(--dsw-alias-border-l1) 60%, transparent)'
+      },
+      traceKind: { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 650, color: 'var(--dsw-alias-label-secondary)' },
+      traceText: { fontSize: 12.5, minWidth: 0, overflowWrap: 'anywhere' },
+      traceMeta: { fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)' },
+      traceTime: { fontSize: 11, color: 'var(--dsw-alias-label-caption)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' },
       code: {
         fontFamily: 'var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)',
         fontSize: 12,
@@ -356,6 +435,63 @@ window.__ModuleLoader__.load({
       ])
     }
 
+    function DirectBanner({ activity, t }) {
+      return h('section', { style: css.directBanner }, [
+        h('div', { key: 'l', style: { minWidth: 0 } }, [
+          h('div', { key: 't', style: css.directTitle }, t('direct.title')),
+          h('div', { key: 'b', style: css.directBody }, t('direct.body'))
+        ]),
+        h('code', { key: 'c', style: css.directCode }, directCommand(activity))
+      ])
+    }
+
+    function TraceCard({ trace, t }) {
+      return h('section', { style: css.card }, [
+        h('div', { key: 'h', style: css.cardTitleRow }, [
+          h('span', { key: 't', style: css.cardTitle }, t('trace.title')),
+          h('span', { key: 'm', style: css.cardMeta }, `${trace.length} ${t('trace.unit')}`)
+        ]),
+        trace.length === 0
+          ? h('p', { key: 'e', style: { margin: '2px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, t('trace.empty'))
+          : h('div', { key: 'l', style: css.traceList }, trace.map((entry, index) => {
+              const dotColor = entry.kind === 'trigger'
+                ? 'var(--dsw-alias-brand-primary)'
+                : entry.kind === 'skill'
+                  ? 'var(--dsw-alias-state-success-primary)'
+                  : 'var(--dsw-alias-label-secondary)'
+              let content
+              if (entry.kind === 'trigger') {
+                content = h('span', { key: 'c', style: css.traceText }, h('code', { style: css.code }, `/${entry.name}`))
+              } else if (entry.kind === 'skill') {
+                content = h('span', { key: 'c', style: css.traceText }, h('code', { style: css.code }, entry.name))
+              } else if (entry.kind === 'agent') {
+                content = h('span', { key: 'c', style: css.traceText }, [
+                  entry.label
+                    ? h('span', { key: 'l' }, entry.label)
+                    : h('code', { key: 'l', style: css.code }, t('trace.agent.default')),
+                  h('span', { key: 'm', style: css.traceMeta }, ` · ${roleLabel(entry.preset, t)}`)
+                ])
+              } else {
+                content = h('span', { key: 'c', style: css.traceText }, entry.name || '')
+              }
+              return h('div', { key: `${index}-${entry.kind}-${entry.at ?? ''}`, style: css.traceRow }, [
+                h('span', { key: 'k', style: css.traceKind }, [
+                  h('span', { key: 'd', style: css.dot(dotColor) }),
+                  t(`trace.${entry.kind}`)
+                ]),
+                content,
+                h('span', {
+                  key: 't',
+                  style: css.traceTime,
+                  title: typeof entry.at === 'number' && !Number.isNaN(new Date(entry.at).getTime())
+                    ? new Date(entry.at).toISOString()
+                    : undefined
+                }, clockOf(entry.at))
+              ])
+            }))
+      ])
+    }
+
     function AgentCard({ name, sub, running, tokens, t }) {
       return h('div', { style: css.agentRow }, [
         h('div', { key: 'l', style: { minWidth: 0 } }, [
@@ -422,58 +558,73 @@ window.__ModuleLoader__.load({
     }
 
     function PstackView(props) {
-      const { useProjection, useSession, t } = props
-      const activity = useProjection('pstackActivity')
-      const todos = useProjection('todos') ?? []
-      const catalog = useProjection('subagentCatalog') ?? []
+      const { useProjection, useSession, useSessions, refresh, t, sessionId } = props
+      const activityValue = useProjection('pstackActivity')
+      const activity = activityValue && typeof activityValue === 'object' ? activityValue : null
+      const todosValue = useProjection('todos')
+      const todos = asItems(todosValue)
+      const catalog = asItems(useProjection('subagentCatalog'))
       const stats = useProjection('sessionStats')
       const usage = useProjection('tokenUsage')
       const pressure = useProjection('contextPressure')
       const breakdown = useProjection('contextBreakdown')
       const session = useSession(snapshot => snapshot)
       const running = Boolean(session && session.running)
+      const trace = traceOf(activity)
+      const playbook = isPlaybookRun(activity)
 
-      const hooks = props.hooks
-      const listSnapshot = useSyncExternalStore(
-        hooks?.sessionsList?.subscribe ?? (() => () => {}),
-        hooks?.sessionsList?.getSnapshot ?? (() => undefined),
-        hooks?.sessionsList?.getSnapshot ?? (() => undefined)
-      )
+      const listSnapshot = typeof useSessions === 'function' ? useSessions(snapshot => snapshot) : undefined
 
-      const childIds = useMemo(
-        () => catalog.map(entry => String(entry.id)).join(','),
-        [catalog]
-      )
-      const refreshed = useRef(new Set())
-      useEffect(() => {
-        if (!hooks?.refresh) return
-        for (const id of childIds.split(',').filter(Boolean)) {
-          if (refreshed.current.has(id)) continue
-          refreshed.current.add(id)
-          try { void hooks.refresh(id) } catch { /* projection refresh is best effort */ }
-        }
-      }, [childIds, hooks])
-
-      const entries = (listSnapshot && Array.isArray(listSnapshot.items)) ? listSnapshot.items : []
+      const entries = listSnapshot?.byId && typeof listSnapshot.byId === 'object'
+        ? Object.values(listSnapshot.byId)
+        : []
       const byId = useMemo(() => {
         const map = new Map()
-        for (const entry of entries) map.set(String(entry.sessionId), entry)
+        for (const entry of entries) map.set(String(entry.id), entry)
         return map
       }, [entries])
       const children = catalog.map(entry => {
         const id = String(entry.id)
         const listEntry = byId.get(id)
         const projections = listSnapshot?.projectionsBySession?.[id]?.values
+        const preset = typeof entry.agentPreset === 'string' && entry.agentPreset
+          ? entry.agentPreset
+          : typeof entry.preset === 'string' && entry.preset ? entry.preset : undefined
         return {
           id,
           label: entry.label || entry.name,
-          title: listEntry?.title,
+          title: listEntry?.displayTitle || listEntry?.title,
           running: Boolean(listEntry?.running),
-          outputTokens: projections?.tokenUsage?.outputTokens
+          outputTokens: projections?.tokenUsage?.outputTokens,
+          preset
         }
       })
-      const parentEntry = entries.find(entry => String(entry.sessionId) === String(props.sessionId))
-      const parentTitle = parentEntry?.title || t('agents.parent')
+      const childSignature = children.map(child => `${child.id}:${child.running ? '1' : '0'}`).join(',')
+      const refreshState = useRef(new Map())
+      useEffect(() => {
+        if (typeof refresh !== 'function') return
+        for (const child of children) {
+          const previous = refreshState.current.get(child.id)
+          const shouldRefresh = previous === undefined || (previous.running && !child.running)
+          if (!shouldRefresh) {
+            if (previous.running !== child.running) refreshState.current.set(child.id, { running: child.running })
+            continue
+          }
+          refreshState.current.set(child.id, { running: child.running })
+          try {
+            Promise.resolve(refresh(child.id)).catch(() => {})
+          } catch {
+            /* projection refresh is best effort */
+          }
+        }
+      }, [childSignature, refresh])
+
+      const presetByLabel = new Map()
+      for (const entry of trace) {
+        if (entry.kind === 'agent' && entry.label) presetByLabel.set(entry.label, entry.preset)
+      }
+      const parentEntry = byId.get(String(sessionId))
+      const parentTitle = parentEntry?.displayTitle || parentEntry?.title || t('agents.parent')
       const runningChildren = children.filter(child => child.running).length
 
       return h('div', { style: css.root, 'data-conversation-composer-overlay': '' }, [
@@ -497,39 +648,35 @@ window.__ModuleLoader__.load({
               : null
           ])
         ]),
-        h(PhaseRail, { key: 'rail', todos, activity, t }),
+        playbook
+          ? h(PhaseRail, { key: 'rail', todos, activity, t })
+          : h(DirectBanner, { key: 'direct', activity, t }),
         h(MetricsBar, { key: 'data', stats, usage, pressure, breakdown, t }),
         h('div', { key: 'grid', style: css.grid }, [
-          h(StepsCard, { key: 'steps', todos, activity, t }),
-          h('div', { key: 'right', style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } }, [
-            h('section', { key: 'agents', style: css.card }, [
-              h('div', { key: 'h', style: css.cardTitleRow }, [
-                h('span', { key: 't', style: css.cardTitle }, t('agents.title')),
-                h('span', { key: 'm', style: css.cardMeta }, `${children.length} ${t('agents.children')}`)
-              ]),
-              h(AgentCard, { key: 'parent', name: parentTitle, sub: t('agents.parent'), running, tokens: fmtTokens(usage?.outputTokens), t }),
-              children.length === 0
-                ? h('p', { key: 'e', style: { margin: '2px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, t('agents.empty'))
-                : children.map((child, index) => h(AgentCard, {
+          playbook ? h(StepsCard, { key: 'steps', todos, activity, t }) : null,
+          h(TraceCard, { key: 'trace', trace, t }),
+          h('section', { key: 'agents', style: css.card }, [
+            h('div', { key: 'h', style: css.cardTitleRow }, [
+              h('span', { key: 't', style: css.cardTitle }, t('agents.title')),
+              h('span', { key: 'm', style: css.cardMeta }, `${children.length} ${t('agents.children')}`)
+            ]),
+            h(AgentCard, { key: 'parent', name: parentTitle, sub: t('agents.parentRole'), running, tokens: fmtTokens(usage?.outputTokens), t }),
+            children.length === 0
+              ? h('p', { key: 'e', style: { margin: '2px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, t('agents.empty'))
+              : children.map((child, index) => {
+                  const preset = child.preset || presetByLabel.get(child.label)
+                  return h(AgentCard, {
                     key: `${child.id}-${index}`,
                     name: child.label || child.title || `agent ${child.id.slice(0, 8)}`,
-                    sub: 'pstack_agent',
+                    sub: preset ? `pstack_agent · ${roleLabel(preset, t)}` : 'pstack_agent',
                     running: child.running,
                     tokens: fmtTokens(child.outputTokens),
                     t
-                  }))
-            ]),
-            h(VerifyCard, { key: 'verify', todos, t })
-          ])
+                  })
+                })
+          ]),
+          playbook ? h('div', { key: 'verify', style: { gridColumn: '1 / -1' } }, h(VerifyCard, { todos, t })) : null
         ]),
-        todos.length === 0
-          ? h('div', { key: 'empty', style: css.emptyBox }, [
-              h('div', { key: 't', style: { fontWeight: 650 } }, activity && activity.active ? t('mode.active') : t('empty.mode')),
-              h('div', { key: 'b', style: { color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, activity && activity.active
-                ? t('steps.waiting')
-                : [ `${t('empty.run')} `, h('code', { key: 'c', style: css.code }, '/poteto-mode <task>') ])
-            ])
-          : null,
         h('div', { key: 'hint', style: css.hint }, t('hint'))
         ])
       ])
@@ -544,10 +691,6 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, LOCALES), 'pstack-dsh: dictionaries')
         const t = ctx.locale.bind(NS)
-        const sessionsList = {
-          getSnapshot: () => ctx.sessions.list.getSnapshot(),
-          subscribe: listener => ctx.sessions.list.subscribe(listener)
-        }
         const viewOptions = {
           name: 'conversation.view',
           id: 'pstack',
@@ -555,7 +698,6 @@ window.__ModuleLoader__.load({
           locale: NS,
           label: () => t('view.pstack'),
           inject: () => ({
-            hooks: { sessionsList },
             refresh: (sessionId) => ctx.sessions.refreshProjections(sessionId)
           })
         }

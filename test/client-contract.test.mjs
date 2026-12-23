@@ -57,7 +57,29 @@ function renderText(node) {
   return (node.children ?? []).map(renderText).join(' ')
 }
 
-function loadClientFactory(react) {
+function createScheduler() {
+  let nextId = 1
+  const timers = new Map()
+  return {
+    setTimeout(callback) {
+      const id = nextId++
+      timers.set(id, callback)
+      return id
+    },
+    clearTimeout(id) {
+      timers.delete(id)
+    },
+    flush() {
+      while (timers.size > 0) {
+        const [id, callback] = timers.entries().next().value
+        timers.delete(id)
+        callback()
+      }
+    }
+  }
+}
+
+function loadClientFactory(react, scheduler = createScheduler()) {
   let loaded
   const window = {
     __ModuleLoader__: {
@@ -66,7 +88,11 @@ function loadClientFactory(react) {
       }
     }
   }
-  vm.runInNewContext(CLIENT_SOURCE, { window }, { filename: 'client.js' })
+  vm.runInNewContext(CLIENT_SOURCE, {
+    window,
+    setTimeout: scheduler.setTimeout,
+    clearTimeout: scheduler.clearTimeout
+  }, { filename: 'client.js' })
   assert.ok(loaded, 'client registers with the DSH module loader')
   assert.equal(loaded.id, '@minus77/pstack-dsh')
   return loaded.factory(requireName => {
@@ -243,9 +269,11 @@ const directFixture = () => ({
 
 function createViewHarness() {
   const runtime = createReactRuntime()
-  const plugin = loadClientFactory(runtime.react)
+  const scheduler = createScheduler()
+  const plugin = loadClientFactory(runtime.react, scheduler)
   const harness = createHarness({ active: true })
   plugin.apply(harness.ctx)
+  scheduler.flush()
   const [{ options, component }] = harness.state.registrations
   const dictionaries = harness.state.locales[0].dictionaries
   const refreshCalls = []
@@ -303,14 +331,17 @@ test('locale dictionaries cover the same keys in English and Chinese', () => {
 })
 
 test('the tab is absent until pstackActivity is active in the current session', () => {
-  const plugin = loadClientFactory(createReactRuntime().react)
+  const scheduler = createScheduler()
+  const plugin = loadClientFactory(createReactRuntime().react, scheduler)
   const harness = createHarness({ active: false })
   plugin.apply(harness.ctx)
+  scheduler.flush()
 
   assert.equal(harness.state.registrations.length, 0)
   assert.equal(harness.state.subscriptions, 1, 'watches activity for the current session')
 
   harness.setActive(true)
+  scheduler.flush()
   assert.equal(harness.state.registrations.length, 1)
   const [{ options }] = harness.state.registrations
   assert.equal(options.name, 'conversation.view')
@@ -325,34 +356,43 @@ test('the tab is absent until pstackActivity is active in the current session', 
 })
 
 test('deactivation and session switches remove or restore the tab', () => {
-  const plugin = loadClientFactory(createReactRuntime().react)
+  const scheduler = createScheduler()
+  const plugin = loadClientFactory(createReactRuntime().react, scheduler)
   const harness = createHarness({ active: true })
   plugin.apply(harness.ctx)
+  scheduler.flush()
 
   assert.equal(harness.state.registrations.length, 1)
   harness.setActive(false)
+  scheduler.flush()
   assert.equal(harness.state.disposals.length, 1)
   assert.equal(harness.state.registrations[0].disposed, true)
 
   harness.setActive(true)
+  scheduler.flush()
   assert.equal(harness.state.registrations.length, 2)
 
   harness.switchSession('session-b')
+  scheduler.flush()
   assert.equal(harness.state.disposals.length, 2)
   assert.equal(harness.state.unsubscriptions, 1)
 
   harness.setActive(false)
+  scheduler.flush()
   assert.equal(harness.state.registrations.length, 2)
   harness.switchSession('parent-1')
+  scheduler.flush()
   assert.equal(harness.state.registrations.length, 2)
   assert.equal(harness.state.subscriptions, 2)
   assert.equal(harness.state.disposals.length, 2)
 })
 
 test('disposing the plugin cleans up the active view and subscriptions', () => {
-  const plugin = loadClientFactory(createReactRuntime().react)
+  const scheduler = createScheduler()
+  const plugin = loadClientFactory(createReactRuntime().react, scheduler)
   const harness = createHarness({ active: true })
   plugin.apply(harness.ctx)
+  scheduler.flush()
   assert.equal(harness.state.registrations.length, 1)
 
   harness.dispose()
@@ -361,9 +401,26 @@ test('disposing the plugin cleans up the active view and subscriptions', () => {
   assert.equal(harness.state.currentListeners.size, 0)
 })
 
-test('renders the playbook view with real SessionListState rows, trace, and child data', () => {
+test('slot changes wait for the session switch to settle', () => {
+  const scheduler = createScheduler()
+  const plugin = loadClientFactory(createReactRuntime().react, scheduler)
+  const harness = createHarness({ active: true })
+  plugin.apply(harness.ctx)
+
+  assert.equal(harness.state.registrations.length, 0, 'nothing is registered synchronously during apply')
+  scheduler.flush()
+  assert.equal(harness.state.registrations.length, 1)
+
+  harness.switchSession('session-b')
+  assert.equal(harness.state.registrations[0].disposed, false, 'the outgoing View is not mutated inside the switch listener')
+  scheduler.flush()
+  assert.equal(harness.state.registrations[0].disposed, true)
+})
+
+test('renders the playbook view with real SessionListState rows, trace, and child data', async () => {
   const view = createViewHarness()
   const text = view.render(playbookFixture())
+  await Promise.resolve()
 
   assert.match(text, /pstack execution/)
   assert.match(text, /Fix the auth bug/)
@@ -406,17 +463,20 @@ test('a direct skill run skips playbook cards and shows its own trigger', () => 
   assert.equal(view.refreshCalls.length, 0)
 })
 
-test('a finished child refreshes its projections once on completion', () => {
+test('a finished child refreshes its projections once on completion', async () => {
   const view = createViewHarness()
   const running = view.render(playbookFixture({ childRunning: true, tokens: 1234 }))
+  await Promise.resolve()
   assert.match(running, /1\.2k tokens/)
   assert.deepEqual(view.refreshCalls, ['child-1'])
 
   const finished = view.render(playbookFixture({ childRunning: false, tokens: 1500 }))
+  await Promise.resolve()
   assert.match(finished, /1\.5k tokens/)
   assert.deepEqual(view.refreshCalls, ['child-1', 'child-1'])
 
   view.render(playbookFixture({ childRunning: false, tokens: 1500 }))
+  await Promise.resolve()
   assert.deepEqual(view.refreshCalls, ['child-1', 'child-1'], 'unchanged state does not loop refreshes')
 })
 

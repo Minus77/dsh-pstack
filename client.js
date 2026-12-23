@@ -2,10 +2,11 @@
  * pstack-dsh browser half: one Conversation View tab named "pstack".
  *
  * The tab renders the pstack execution state of the current Session from the
- * projections the Host already publishes (`todos`, `subagentCatalog`,
- * `sessionStats`, `tokenUsage`, `contextPressure`, `contextBreakdown`) plus the
- * session list for delegated children. It writes no state and owns no Host
- * service; every number comes from a durable Session projection.
+ * projections the Host already publishes (`pstackActivity`, `todos`,
+ * `subagentCatalog`, `sessionStats`, `tokenUsage`, `contextPressure`,
+ * `contextBreakdown`) plus the session list for delegated children. It writes
+ * no state and owns no Host service; every number comes from a durable Session
+ * projection.
  *
  * Loaded through the DSH browser module table: `react` is supplied by the host,
  * so this file has no build step and no bundled dependency.
@@ -573,11 +574,9 @@ window.__ModuleLoader__.load({
       const trace = traceOf(activity)
       const playbook = isPlaybookRun(activity)
 
-      const listSnapshot = typeof useSessions === 'function' ? useSessions(snapshot => snapshot) : undefined
+      const listSnapshot = useSessions(snapshot => snapshot)
 
-      const entries = listSnapshot?.byId && typeof listSnapshot.byId === 'object'
-        ? Object.values(listSnapshot.byId)
-        : []
+      const entries = listSnapshot?.byId ? Object.values(listSnapshot.byId) : []
       const byId = useMemo(() => {
         const map = new Map()
         for (const entry of entries) map.set(String(entry.id), entry)
@@ -587,16 +586,12 @@ window.__ModuleLoader__.load({
         const id = String(entry.id)
         const listEntry = byId.get(id)
         const projections = listSnapshot?.projectionsBySession?.[id]?.values
-        const preset = typeof entry.agentPreset === 'string' && entry.agentPreset
-          ? entry.agentPreset
-          : typeof entry.preset === 'string' && entry.preset ? entry.preset : undefined
         return {
           id,
           label: entry.label || entry.name,
           title: listEntry?.displayTitle || listEntry?.title,
           running: Boolean(listEntry?.running),
-          outputTokens: projections?.tokenUsage?.outputTokens,
-          preset
+          outputTokens: projections?.tokenUsage?.outputTokens
         }
       })
       const childSignature = children.map(child => `${child.id}:${child.running ? '1' : '0'}`).join(',')
@@ -611,11 +606,7 @@ window.__ModuleLoader__.load({
             continue
           }
           refreshState.current.set(child.id, { running: child.running })
-          try {
-            Promise.resolve(refresh(child.id)).catch(() => {})
-          } catch {
-            /* projection refresh is best effort */
-          }
+          Promise.resolve().then(() => refresh(child.id)).catch(() => {})
         }
       }, [childSignature, refresh])
 
@@ -664,7 +655,7 @@ window.__ModuleLoader__.load({
             children.length === 0
               ? h('p', { key: 'e', style: { margin: '2px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: 12.5 } }, t('agents.empty'))
               : children.map((child, index) => {
-                  const preset = child.preset || presetByLabel.get(child.label)
+                  const preset = presetByLabel.get(child.label)
                   return h(AgentCard, {
                     key: `${child.id}-${index}`,
                     name: child.label || child.title || `agent ${child.id.slice(0, 8)}`,
@@ -705,6 +696,8 @@ window.__ModuleLoader__.load({
         let disposeView = null
         let disposeActivity = null
         let watchedSessionId
+        let timer = null
+        let disposed = false
 
         const activityOf = (sessionId) => {
           try {
@@ -732,7 +725,7 @@ window.__ModuleLoader__.load({
               try {
                 const face = ctx.sessions.binding(sessionId)?.session?.projections
                   .faceOf('pstackActivity')
-                if (face) disposeActivity = face.subscribe(() => sync())
+                if (face) disposeActivity = face.subscribe(() => scheduleSync())
               } catch {
                 /* projection face unavailable for this binding */
               }
@@ -747,10 +740,27 @@ window.__ModuleLoader__.load({
           }
         }
 
+        // DSH 0.2.2 refreshes View selection synchronously when the slot list
+        // changes and can still iterate the outgoing Session binding, so a
+        // slot mutation inside the switch listener throws "unknown session".
+        // Let the commit settle, then reconcile the tab with the latest state.
+        const scheduleSync = () => {
+          if (disposed || timer !== null) return
+          timer = setTimeout(() => {
+            timer = null
+            if (!disposed) sync()
+          }, 0)
+        }
+
         ctx.effect(() => {
-          const disposeCurrent = current.subscribe(() => sync())
-          sync()
+          const disposeCurrent = current.subscribe(() => scheduleSync())
+          scheduleSync()
           return () => {
+            disposed = true
+            if (timer !== null) {
+              clearTimeout(timer)
+              timer = null
+            }
             disposeCurrent()
             disposeActivity?.()
             disposeActivity = null

@@ -146,7 +146,7 @@ test('unrelated events return the same state reference', () => {
   assert.equal(definition.apply(active, toolCall('skill', { name: 'unknown' })), active)
 })
 
-test('the trace is bounded and stops changing once full', () => {
+test('the trace is bounded to the newest entries and evicts the oldest', () => {
   const definition = createPstackActivityDefinition(NAMES)
   let state = definition.init()
   for (let index = 0; index < MAX_TRACE_ENTRIES + 5; index += 1) {
@@ -154,13 +154,14 @@ test('the trace is bounded and stops changing once full', () => {
   }
   assert.equal(state.active, true)
   assert.equal(state.trace.length, MAX_TRACE_ENTRIES)
-  assert.equal(state.trace[0].at, 0)
-  assert.equal(state.trace.at(-1).at, MAX_TRACE_ENTRIES - 1)
+  assert.equal(state.trace[0].at, 5)
+  assert.equal(state.trace.at(-1).at, MAX_TRACE_ENTRIES + 4)
 
-  const full = state
   state = definition.apply(state, toolCall('skill', { name: 'unslop' }, 999))
-  assert.equal(state, full)
   assert.equal(state.trace.length, MAX_TRACE_ENTRIES)
+  assert.equal(state.trace[0].at, 6)
+  assert.deepEqual(state.trace.at(-1), { kind: 'skill', name: 'unslop', at: 999 })
+  assert.equal(state.reason, 'skill:how', 'reason stays the first activation signal')
 })
 
 test('state and wire view conform to the strict activity schema', () => {

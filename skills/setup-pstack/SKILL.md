@@ -14,9 +14,21 @@ model for a child, and a missing line means `inherit-parent`.
 ### 1. Detect available routes
 
 Call `list_subagent_models`. That is the dependable source: it returns the
-provider/model pairs and the reasoning efforts each route advertises. If the
-tool is absent, ask the user to paste the provider/model ids they can delegate
-to; never write a real value you have not confirmed.
+provider/model pairs and the reasoning efforts each route advertises. It returns
+only the routes the Host authorizes for this session. The Subagent
+model-selection setting is off by default, so a session that has not authorized
+others returns only the parent's current route. To offer other routes, tell the
+user to open **Plugins** in the sidebar, select **Subagent** in the Official
+group, turn on the model-selection setting on that page, and select the routes.
+On DSH 0.2.2-rc.5 the authorized list is recorded when a session is created, so
+have the user start a new session and run `/setup-pstack` there. On DSH
+0.2.3-alpha.4 and 0.3.x the setting is read on each call, so it applies in the
+current session. DSH 0.2.3-alpha.4 and 0.3.x also offer **Default Subagent
+model** on that page: when it names a route other than **Same as parent
+agent**, a `pstack_agent` call that omits the route fields runs there instead
+of on the parent route. If the tool is absent, ask the user to paste the
+provider/model ids they can delegate to; never write a real value you have not
+confirmed.
 
 `inherit-parent` is always valid even though it is not a detected route. Do not
 use `auto`; in DSH it means the same thing, and `inherit-parent` is the spelling
@@ -34,9 +46,13 @@ retired. Tell the user which lines you dropped.
 
 Migrate older values instead of keeping them:
 
-- A model slug from an earlier harness (for example a value ending in `-xhigh`,
-  `-high`, `-fast`, or `-low`) is an old model name. Replace it with
-  `inherit-parent` unless the user names a current route.
+- A value is an old harness slug only when it is not `inherit-parent`, `auto`,
+  or a route returned by `list_subagent_models` (for example an old slug ending
+  in `-xhigh`, `-high`, `-fast`, or `-low`). If a detected route has the same
+  model family, offer that `<provider>/<model>` at the effort its advertised
+  ladder supports for the old token, and write it only if the user confirms. If
+  no detected route has that family, write `inherit-parent` and say why. Never
+  guess a provider or model id.
 - A line of `auto` becomes `inherit-parent`.
 - A `# budget: unlimited` line becomes `large`.
 - A file without a `# defaults: 3` line is from an older setup; its per-role
@@ -72,12 +88,13 @@ Offer the detected routes at the route's supported efforts, plus
 `inherit-parent`. For panel roles the value is a list, so say how many children
 the list length produces.
 
-When the session has only one provider route, say so and apply the degradation
-rule in step 4 before confirming.
+When `list_subagent_models` returns only one route, say so and apply the
+degradation rule in step 4 before confirming.
 
-### 4. Single-provider degradation
+### 4. Single-route degradation
 
-With one provider route:
+With one authorized route, including the default where the Subagent
+model-selection setting is off:
 
 - `arena runners`, `interrogate reviewers`, `swarm workers`, and the code roles
   may stay `inherit-parent`; the fan-out still buys independent context.
@@ -95,6 +112,7 @@ file so re-runs stay idempotent. Shape:
 ```
 # pstack model configuration (DeepSeek Harness). One line per role.
 # `inherit-parent`: the child runs on the session model (omit provider/model/effort).
+# A real value is `<provider>/<model>` plus an optional advertised effort token; pass `provider`, `model`, and `reasoning_effort` together on `pstack_agent`.
 # defaults: 3
 # budget: large
 feature, refactoring: inherit-parent
@@ -114,8 +132,10 @@ route's advertised list, for example `opencode-go/deepseek-v4.1-flash max`.
 ### 6. Validate
 
 Every real value must be a detected provider/model, and its effort must be in
-that route's advertised efforts. `inherit-parent` always passes. If a chosen
-value is not available, stop and ask again.
+that route's advertised efforts. `inherit-parent` always passes. On the
+`pstack_agent` call, `provider` and `model` are supplied together;
+`reasoning_effort` is valid only with both. Omit all three for `inherit-parent`.
+If a chosen value is not available, stop and ask again.
 
 ### 7. Confirm and offer the verification skills
 

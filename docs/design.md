@@ -56,7 +56,7 @@ pstack 是 poteto 的一套"反 slop"工程纪律：60 个技能、22 个 playbo
 | 子代理预设 | `dsh-tool-subagent` 配置支持 `agentPreset`（默认预设）与 `allowedAgentPresets`（模型可选 `agent_preset`）；仅 in-process spawn 支持 |
 | 模型路由 | 本机只有 `opencode-go/deepseek-v4.1-flash` 一条路由；`list_subagent_models` 暴露 provider/model/efforts |
 | 会话日志 | `~/.dsh/sessions/<workspace-slug>/<session-id>/session.v4.jsonl.zstd`，workspace-slug 为绝对路径中 `/` 与 `.` 换 `-` 并包 `--`；zstd 压缩 |
-| 上游快照 | `backnotprop/pstack` 分支 `main`，commit `bbbb41f4b3545c444bbe0ffb6d67b2129af06c76`（2026-12-06，plugin.json `0.15.51`）；该树 164 个 `.md` / 7624 行、共 713 个文件。**这是 vendoring 与 `upstream.json.baseCommit` 的唯一基线** |
+| 上游快照 | `backnotprop/pstack` 分支 `main`，commit `8dc8b6a4d148e04599f0f09ea5043e7a8f87a343`（2026-12-21，plugin.json `0.15.51`；2026-12-23 同步）；该树 165 个 `.md` / 7771 行、共 714 个文件。**这是 vendoring 与 `upstream.json.baseCommit` 的唯一基线**。§8 批次 2 与 §12 第 8 条中的 `bbbb41f`（2026-12-06，164 个 `.md` / 7624 行、713 个文件）是 v0.1.0 首次导入时的历史记录 |
 | 许可 | 上游 MIT © Lauren Tan；本仓 MIT © Lewis Wu；MIT 要求保留上游版权声明 |
 | npm | `pstack-dsh` 已被占用 → 包名 `@minus77/pstack-dsh`（本地安装不需要 npm 上存在该 scope） |
 | 运行时 | Node 26 可用；bundle 自带依赖需在 `dependencies` 声明（用 `yaml@^2` 解析 frontmatter） |
@@ -313,7 +313,7 @@ interrogate reviewers: inherit-parent, inherit-parent
 | `automations/benny` | 24 | 排除（Cursor Automations 运行时） |
 | `mirror-assets`、`docs/guide/images`、`assets`、`.cursor-plugin`、`SYNC-LOG.md` | — | 排除（二进制/镜像元数据） |
 | `agents/poteto-agent.md`、`agents/comment-sicko.md` | 2 | 导入并 DSH 化，作为两个 preset 的 persona 来源 |
-| `docs/harness/claude-code.md`、`docs/harness/antigravity.md` | 2 | **排除**：其他 harness 适配文档，由 `docs/harness/dsh.md` 取代（port-map 记录删除） |
+| `docs/harness/claude-code.md`、`docs/harness/antigravity.md`、`docs/harness/hermes.md` | 3 | **排除**：其他 harness 适配文档，由 `docs/harness/dsh.md` 取代（port-map 记录删除） |
 | `MIRROR.md` | 1 | 内容并入 `NOTICE` 的来源段 |
 | `SYNC-LOG.md` | 1 | 排除（镜像同步日志） |
 

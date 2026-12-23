@@ -90,6 +90,7 @@ frontmatter):
 ```
 # pstack model configuration (DeepSeek Harness). One line per role.
 # inherit-parent: the child runs on the session model (omit provider/model/effort).
+# A real value is `<provider>/<model>` plus an optional advertised effort token; pass `provider`, `model`, and `reasoning_effort` together on `pstack_agent`.
 # defaults: 3
 # budget: large
 feature, refactoring: inherit-parent
@@ -106,16 +107,26 @@ interrogate reviewers: inherit-parent, inherit-parent
 - A value is `inherit-parent`, or `<provider>/<model>` with an optional effort
   token the route actually advertises. Discover routes with
   `list_subagent_models`.
-- Pass the value on the `pstack_agent` call as `provider`, `model`,
-  `reasoning_effort`; omit all three for inheritance.
+- Authorization: `list_subagent_models` returns only the routes the Host
+  authorizes for this session. The Subagent model-selection setting is off by
+  default, so with it off you see only the parent's current route. Turn it on
+  and select the routes you want on the **Subagent** page under **Plugins** in
+  the sidebar. On DSH 0.2.2-rc.5 the authorized list is recorded when a session is
+  created, so start a new session afterward; DSH 0.2.3-alpha.4 and 0.3.x read
+  the setting on each call. DSH 0.2.3-alpha.4 and 0.3.x also offer **Default
+  Subagent model** on that page; set to a route other than **Same as parent
+  agent**, it replaces parent inheritance for calls that omit the route fields.
+- On the `pstack_agent` call, `provider` and `model` are supplied together;
+  `reasoning_effort` is valid only with both. Omit all three for
+  `inherit-parent`.
 - Never pass a Cursor slug (`-xhigh`, `-fast`, `gemini-`, `claude-`). Those are
   not DSH model ids.
-- One provider route: same-model fan-out is allowed, but say "same vendor,
-  shared blind spots" when a skill claims independent review. Skip the
-  cross-vendor judge and write
+- One authorized route (including while the Subagent model-selection setting is
+  off): same-model fan-out is allowed, but say "same vendor, shared blind spots"
+  when a skill claims independent review. Skip the cross-vendor judge and write
   `Skipped in DSH: cross-vendor judge (only one provider route).`
-- Two or more routes including a non-parent vendor: restore pstack's full panel
-  semantics.
+- Two or more authorized routes including a non-parent vendor: restore pstack's
+  full panel semantics.
 
 ## Paths
 

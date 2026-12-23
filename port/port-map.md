@@ -1,7 +1,7 @@
 # Port map
 
 Upstream snapshot: `backnotprop/pstack` branch `main`, commit
-`bbbb41f4b3545c444bbe0ffb6d67b2129af06c76` (2026-12-06, `plugin.json` 0.15.51).
+`8dc8b6a4d148e04599f0f09ea5043e7a8f87a343` (2026-12-21, `plugin.json` 0.15.51).
 The mirror is itself a sync of `cursor/plugins/pstack`.
 
 ## Excluded from the port
@@ -11,6 +11,7 @@ The mirror is itself a sync of `cursor/plugins/pstack`.
 | `automations/benny/` | Cursor Automations runtime; DSH has no equivalent |
 | `docs/harness/claude-code.md` | other-harness adapter; replaced by `docs/harness/dsh.md` |
 | `docs/harness/antigravity.md` | other-harness adapter; replaced by `docs/harness/dsh.md` |
+| `docs/harness/hermes.md` | other-harness adapter; replaced by `docs/harness/dsh.md` |
 | `mirror-assets/`, `docs/guide/images/`, `assets/` | binary/illustrative assets, not shipped |
 | `.cursor-plugin/` | Cursor plugin manifest |
 | `SYNC-LOG.md` | mirror sync log |
@@ -37,7 +38,7 @@ All batches landed; `git log --oneline` carries one commit per row.
 
 | Item | Value |
 |---|---|
-| commit | `bbbb41f4b3545c444bbe0ffb6d67b2129af06c76` |
+| commit | `8dc8b6a4d148e04599f0f09ea5043e7a8f87a343` |
 | vendored markdown | 105 files / 4654 lines (skills, agents, docs/guide text) |
 | skills / playbooks / principles / guide | 60 / 22 / 24 / 11 |
 | `port/verify-exceptions.json` | known-broken upstream links until their rewrite batch; must be empty at v0.1.0 |

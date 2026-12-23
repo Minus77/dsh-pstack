@@ -31,8 +31,8 @@ If a candidate produces no output, proceed with N-1 and note the dropout.
 
 After all Phase B candidates complete, read the `arena cross-judge pool` line in `~/.agents/pstack-models.md`. A judge is never from the parent's vendor, and `inherit-parent` never judges.
 
-- **More than one provider route, at least one on a vendor other than the parent's:** spawn one judge with `pstack_agent` on the first pool entry whose provider differs from the parent's, saying "do not modify files" in the prompt and checking `git status` after it returns. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.
-- **Only one provider route, or no eligible seat:** skip the judge and print one line `Skipped in DSH: cross-vendor judge (only one provider route).` The parent session is the only judge. Do not fake a cross-vendor verdict.
+- **More than one authorized route returned by `list_subagent_models`, at least one on a vendor other than the parent's:** spawn one judge with `pstack_agent` on the first pool entry whose provider differs from the parent's, saying "do not modify files" in the prompt and checking `git status` after it returns. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.
+- **Only one authorized route (including while DSH's Subagent model-selection setting is off), or no eligible seat:** skip the judge and print one line `Skipped in DSH: cross-vendor judge (only one provider route).` The parent session is the only judge. Do not fake a cross-vendor verdict.
 
 If the settings file or the line is missing, treat it as the single-route case. If the judge drops out, treat it as the single-route case and say so.
 

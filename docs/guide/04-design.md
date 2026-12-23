@@ -20,7 +20,7 @@ The design isn't sacred once code starts. If the same workaround keeps coming ba
 /arena take my prompt to the arena verbatim. i want to compare their proposals with yours.
 ```
 
-[`/arena`](../../skills/arena/SKILL.md) is the general tool underneath. N `pstack_agent` children attempt the same design or code brief in parallel, each writing to its own worktree or directory. A read-only judge on a route from a different model vendor scores every candidate against a rubric. When no model from another vendor can run, as on an installation with one provider route, the coordinator skips the judge, picks the base itself, and says the panel shares one vendor's blind spots. The coordinator reads each candidate end to end, picks a base, grafts in the best ideas from the losers, and verifies the result.
+[`/arena`](../../skills/arena/SKILL.md) is the general tool underneath. N `pstack_agent` children attempt the same design or code brief in parallel, each writing to its own worktree or directory. A read-only judge on a route from a different model vendor scores every candidate against a rubric. When no model from another vendor can run, as when `list_subagent_models` returns only one authorized route (the default while the Subagent model-selection setting is off), the coordinator skips the judge, picks the base itself, and says the panel shares one vendor's blind spots. The coordinator reads each candidate end to end, picks a base, grafts in the best ideas from the losers, and verifies the result.
 
 ```mermaid
 flowchart LR

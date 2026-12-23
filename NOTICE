@@ -11,8 +11,8 @@ this port is based on:
 
   repository: https://github.com/backnotprop/pstack.git
   branch:     main
-  commit:     bbbb41f4b3545c444bbe0ffb6d67b2129af06c76
-  version:    0.15.51 (2026-12-06)
+  commit:     8dc8b6a4d148e04599f0f09ea5043e7a8f87a343
+  version:    0.15.51 (2026-12-21)
 
 The DeepSeek Harness port (bundle manifest, skill provider, agent presets,
 rewritten call sites, and adaptation documents) is Copyright (c) 2026

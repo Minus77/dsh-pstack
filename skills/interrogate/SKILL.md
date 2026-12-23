@@ -17,7 +17,7 @@ Run Phase A steps 3 and 4 and Phase B of the **arena** skill, with four changes.
 
 > Break this change. Prove each finding with a run against the real code, such as a failing test, a repro script, or command output that shows the wrong behavior. For a design or plan, run a prototype or probe the current tree. Keep repros in your own worktree. Report each finding with a title, the exact command, the output it printed, and the output the intent requires. Leave out anything you did not run. That covers style, naming, structure, and risks that need a future change to matter. No findings is a valid result.
 
-With a single provider route the adversaries run on the same vendor as the parent. Independent contexts still find different failures, but say "same vendor, shared blind spots" in the output. This is not a cross-vendor panel; do not claim one.
+With a single authorized route returned by `list_subagent_models` (including while DSH's Subagent model-selection setting is off), the adversaries run on the same vendor as the parent. Independent contexts still find different failures, but say "same vendor, shared blind spots" in the output. This is not a cross-vendor panel; do not claim one.
 
 ## Verify
 

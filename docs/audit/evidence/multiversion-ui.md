@@ -1,3 +1,5 @@
+> **Exploratory report on the pre-fix client.** The result table below records two uncaught 0.2.2 page errors before the deferral fix. The lead addendum at the end records the fix; clean post-review runs on final commit `7205df0` are in `e2e-final-head.md`.
+
 # Multi-version DSH web verification: @minus77/pstack-dsh
 
 Date: 2026-12-23 (Asia/Shanghai)
@@ -188,3 +190,5 @@ Regression re-runs with the deferred client:
 - `0.3.0-rc.4` with the lead's isolated home (English locale, `pstack-fix-0304`): playbook entry, pstack tab render and leave-for-new produced 0 page errors; the tab rendered title, steps, trace, `1.0k` child tokens and gates.
 
 The raw local logs are under `.verify/e2e-multiversion/`; `docs/screenshots/` contains the refreshed real-UI captures from the 0.3.0-rc.4 run.
+
+The addendum above was written on the client before the final comment-review cleanup. The clean re-runs after that cleanup are in `e2e-final-head.md`: all three runtimes reported 0 page errors and the expected rendered cards on final commit `7205df0`.

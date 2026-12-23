@@ -1,3 +1,5 @@
+> **Historical audit snapshot (pre-v0.4.0).** This report records the baseline and the findings that drove the compatibility work. Statements about `engines.dsh` being `>=0.2.2-rc.5 <0.3.0`, "15 preset plugin rows", and the client reading `items` / `props.hooks` describe the code before commits `ec74668`, `2e5f932` and `aa69d9c`. Shipped v0.4.0 uses `^0.2.2-rc.5 || ^0.2.3-alpha.4 || ^0.3.0-rc.4`, validates 16 host and preset rows, and reads `useSessions`, `byId` and top-level `refresh`. CI run 51358031902 passed all six jobs on `7205df0`; final-HEAD UI evidence is in `e2e-final-head.md`.
+
 # pstack-dsh DSH compatibility matrix
 
 Goal: make `@minus77/pstack-dsh` reliably load on multiple DeepSeek Harness versions, including 0.2.2-rc.5, 0.3.0-rc.4 (installed), and 0.3.0-rc.5.

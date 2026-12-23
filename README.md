@@ -75,7 +75,7 @@ tab 平时不存在。第一次真正用上 pstack 之后，当前会话才出�
 | --- | --- | --- |
 | 阶段轨 | `todos` + 触发记录 | 触发 → 选 Playbook → 执行 → 验证 → 交付，高亮当前阶段；只有 `/poteto-mode` 或后续触发过它时才显示 |
 | Playbook 步骤 | `todos` | `/poteto-mode` 写进 todo 的步骤、进度条与当前步骤；DSH 在下一轮 `turn/start` 清空 todo，所以这里反映当前这一轮的清单 |
-| 执行轨迹 | `pstackActivity.trace` | 触发、加载的技能、`pstack_agent` 委派（preset + 任务标签）；只保留最近 40 条，不保存 prompt |
+| 执行轨迹 | `pstackActivity.trace` | 触发、加载的技能、`pstack_agent` 委派（preset + 任务标签）；只保留最近 40 条，不保存 prompt 字段 |
 | Agent 编队 | `subagentCatalog` + session list | 本会话与 `pstack_agent` 子代理：真实会话标题、运行状态、角色和 token；子代理首次出现与结束时刷新投影 |
 | 验证门禁 | `todos` | 文本含验证、测试、评审、基准等完整词的步骤及其状态；`Checkout` 这类词不会误判 |
 | 指标条 | `sessionStats` / `tokenUsage` / `contextPressure` / `contextBreakdown` | 上下文占用、输入/输出 token、轮次/步骤、模型与工具耗时 |
@@ -256,15 +256,15 @@ test/                契约测试：provider、projection、client 渲染、版�
 - **单授权路由时面板退化**：DSH 的 Subagent 模型选择关闭，或只授权一条路由时，同模型 fan-out 仍可用，但跨厂商评委席位会跳过并显式标注。
 - **Cursor 专属能力无 1:1 对应**：Automations、Bugbot、cloud agents、`/loop`、`cursor-team-kit` 工具按改写契约降级或标注 `Skipped in DSH`。
 - **Playbook 步骤跟着 DSH 的 todo 生命周期**：DSH 的 `todos` 在下一轮 `turn/start` 清空；子代理完成通知会启动新回合，所以子代理跑完后上一轮清单可能已经清空，执行轨迹和 Agent 编队仍保留。
-- **执行轨迹只记录 pstack 信号**：触发、本包技能加载与 `pstack_agent` 调用；普通工具调用、模型推理与 prompt 正文不进入轨迹，最多保留 40 条。
-- **兼容范围有边界**：只验证了 0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.4、0.3.0-rc.5；0.2.3-alpha.4 只有兼容门禁结果，没有单独驱动 Web 界面；真实界面只覆盖另外三个版本。0.3.0 的 rc.1 至 rc.3 与 0.2.3 更早的 alpha 未纳入，未来 0.4 需要重新验证。
+- **执行轨迹只记录 pstack 信号**：触发命令名、本包技能名、`pstack_agent` 的 preset 与模型填写的任务标签、时间戳；不保存 prompt 字段、子代理原始名称、工具正文或推理。任务标签是模型填写的 `description`，压成一行并截到 120 字符，应视为会话可见信息。最多保留最近 40 条，更早的会丢弃；卡片只显示当前条数，不单独显示丢弃数量。
+- **兼容范围有边界**：只验证了 0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.4、0.3.0-rc.5。真实 Web 界面在 0.2.2-rc.5、0.3.0-rc.4、0.3.0-rc.5 上验证；其中 0.2.2-rc.5 与 0.3.0-rc.5 用 0.3.0-rc.4 写出的持久日志回放，没有在这两个运行时上跑新的模型回合。0.2.3-alpha.4 只有兼容门禁结果。0.3.0 的 rc.1 至 rc.3 与 0.2.3 更早的 alpha 未纳入，未来 0.4 需要重新验证。
 - **不做货币成本**：DSH 客户端没有价格表，tab 只报 token 与耗时。
 - **上游同步为手动**：技能正文全量改写，无法自动合并上游 diff。
 
 ## 隐私
 
 - tab 只读：只读本会话的 session projection，不写回、不发额外模型请求、不经过网络。
-- 执行轨迹只保存触发命令、技能名、preset、任务标签与时间戳；不保存 prompt 或技能正文。
+- 执行轨迹只保存触发命令、技能名、preset、任务标签与时间戳；不保存 prompt 字段或技能正文。任务标签来自模型填写的 `description`，最多 120 字符，请勿在其中放入密钥或不愿被看到的内容。
 - 插件不收集遥测；`/setup-pstack` 只写 `~/.agents/pstack-models.md`。
 - 会话数据仍在 DSH 自己的存储里，卸载插件不会删除历史。
 

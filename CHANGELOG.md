@@ -50,6 +50,14 @@
   reconciliation now waits one macrotask so the switch settles. The real Web UI
   reports zero page errors across blank, playbook, direct and back to blank on
   0.2.2-rc.5, 0.3.0-rc.4 and 0.3.0-rc.5.
+- **Trace retention and verification scope.** The trace keeps the newest 40
+  entries and drops the oldest; the card shows the current count without a
+  separate marker for dropped entries. Agent labels are model-authored
+  `description` text capped at 120 characters, not literal prompt fields. The
+  0.2.2-rc.5 and 0.3.0-rc.5 Web runs replay durable logs written on
+  0.3.0-rc.4; no live model turn ran on those runtimes. 0.2.3-alpha.4 has the
+  compatibility-gate result only. All authors and reviewers share one provider
+  route.
 
 ### Changed
 

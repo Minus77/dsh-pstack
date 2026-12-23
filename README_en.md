@@ -80,7 +80,7 @@ misclassified.
 | --- | --- | --- |
 | Phase rail | `todos` + recorded trigger | Trigger → Playbook → Execute → Verify → Ship, with the active phase highlighted; shown only when `/poteto-mode` or a later trigger started a playbook |
 | Playbook steps | `todos` | The steps `/poteto-mode` writes into the todo list, with progress and the current step; DSH clears `todos` on the next `turn/start`, so this is the current turn's checklist |
-| Run trace | `pstackActivity.trace` | Triggers, loaded skills and `pstack_agent` delegations (preset and task label); the last 40 entries only, with no prompt text |
+| Run trace | `pstackActivity.trace` | Triggers, loaded skills and `pstack_agent` delegations (preset and task label); only the newest 40 entries, with no prompt field |
 | Agent formation | `subagentCatalog` + session list | This conversation and its `pstack_agent` children: real session titles, running state, preset role and tokens; projections refresh on first sight and on completion |
 | Verification gates | `todos` | Steps whose text names verification, testing, review or benchmarking as whole words; `Checkout` no longer counts |
 | Metrics bar | `sessionStats` / `tokenUsage` / `contextPressure` / `contextBreakdown` | Context occupancy, input/output tokens, turns/steps, model and tool wall time |
@@ -309,14 +309,20 @@ an automatic merge — see `port/port-map.md`.
   on the next `turn/start`. A child completion starts a new turn, so the
   previous checklist may be gone after a delegation finishes; the run trace and
   agent formation remain.
-- **The run trace records pstack signals only**: triggers, this bundle's skill
-  loads and `pstack_agent` calls. Ordinary tool calls, model reasoning and
-  prompts stay out; at most 40 entries are kept.
+- **The run trace records pstack signals only**: trigger command names, this
+  bundle's skill names, the `pstack_agent` preset, a model-authored task label
+  and timestamps. The `prompt` field, raw child names, tool bodies and model
+  reasoning stay out. The label is the model's `description`, flattened to one
+  line and capped at 120 characters, so treat it as session-visible metadata.
+  The newest 40 entries are kept and older ones are dropped; the card shows the
+  current count without a separate marker for dropped entries.
 - **Compatibility has boundaries**: only 0.2.2-rc.5, 0.2.3-alpha.4,
-  0.3.0-rc.4 and 0.3.0-rc.5 were tested. 0.2.3-alpha.4 has only the
-  compatibility-gate result, with no separate Web UI run; the live UI covers
-  the other three. 0.3.0-rc.1 through rc.3 and earlier 0.2.3 alphas are outside
-  the range; a future 0.4 line needs a fresh check.
+  0.3.0-rc.4 and 0.3.0-rc.5 were tested. The real Web UI was verified on
+  0.2.2-rc.5, 0.3.0-rc.4 and 0.3.0-rc.5; the 0.2.2-rc.5 and 0.3.0-rc.5 runs
+  replay durable logs written on 0.3.0-rc.4, with no live model turn on those
+  runtimes. 0.2.3-alpha.4 has only the compatibility-gate result. 0.3.0-rc.1
+  through rc.3 and earlier 0.2.3 alphas are outside the range; a future 0.4
+  line needs a fresh check.
 - **No money costs**: the DSH client exposes no price table, so the tab reports
   tokens and wall time only.
 - **Upstream sync is manual**: skill bodies are fully rewritten, so upstream
@@ -327,7 +333,9 @@ an automatic merge — see `port/port-map.md`.
 - The tab is read-only: it reads this conversation's session projections,
   writes nothing, makes no extra model requests and never touches the network.
 - The run trace stores only the trigger command, skill name, preset, task label
-  and timestamp; it never stores prompts or skill bodies.
+  and timestamp; it never stores the `prompt` field or skill bodies. The task
+  label is the model-authored `description`, capped at 120 characters; do not
+  put secrets or unwanted content there.
 - The plugin collects no telemetry; `/setup-pstack` only writes
   `~/.agents/pstack-models.md`.
 - Session data stays in DSH's own storage; uninstalling the bundle does not

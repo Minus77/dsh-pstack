@@ -61,11 +61,12 @@ the durable event time in epoch milliseconds, or `null` when the log provides
 none. Prompts, child names, tool bodies and model reasoning are never copied
 into the projection.
 
-The fold keeps the newest 40 entries and drops the oldest once full. `reason`
-stays the first signal that activates the session. Unrelated events return the
-same state reference, so the projection registry suppresses unchanged wire
-updates. Changing the fold semantics bumps `stateVersion`; DSH replays
-persisted sessions under the new version.
+The fold keeps the newest 40 entries and drops the oldest once full. The trace
+card shows the current entry count; it does not display how many older entries
+were dropped. `reason` stays the first signal that activates the session.
+Unrelated events return the same state reference, so the projection registry
+suppresses unchanged wire updates. Changing the fold semantics bumps
+`stateVersion`; DSH replays persisted sessions under the new version.
 
 ## Playbook view and direct skill runs
 
@@ -146,8 +147,16 @@ own banner instead. Metrics show dashes or zeros rather than invented values.
 
 ## Known limitations
 
-- **Trace scope.** Only pstack signals are recorded. Ordinary tool calls,
-  reasoning and prompts stay out, and only the newest 40 entries are kept.
+- **Trace scope.** Only pstack signals are recorded. Trigger names, bundle
+  skill names, agent presets, task labels and timestamps are kept; the `prompt`
+  field, raw child names, tool bodies and reasoning stay out. Agent labels are
+  model-authored `description` text flattened and capped at 120 characters, so
+  they are session-visible metadata, not an anonymity guarantee. Only the
+  newest 40 entries are kept.
+- **Cross-version UI evidence.** The 0.2.2-rc.5 and 0.3.0-rc.5 runs replay
+  durable logs written on 0.3.0-rc.4; no live model turn ran on those
+  runtimes. 0.2.3-alpha.4 is covered by the compatibility gate only. All
+  authors and reviewers share one provider route.
 - **Child metrics are best effort.** A child's tokens refresh on first sight
   and on completion. If that projection read fails, the row keeps its previous
   value until the next catalog or running-state change.

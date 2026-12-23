@@ -1,3 +1,5 @@
+> **Historical audit snapshot (pre-sync).** This is the pre-sync analysis. Recommendations P1-1 through P1-3, P2-4 through P2-6 and P3-7 landed in commit `01b1048`; the stale install docs (P3-9) and the CHANGELOG entry (P3-8) landed in `7205df0`. Hermes content remains excluded. The report's `.verify` paths were working evidence; archived copies live in `docs/audit/evidence/`.
+
 # Upstream delta audit: pstack `bbbb41f4` → `8dc8b6a` against the DSH port
 
 Audit date: 2026-12-23. Repository: `<repo>`.

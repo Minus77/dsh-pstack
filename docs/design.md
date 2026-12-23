@@ -386,3 +386,13 @@ interrogate reviewers: inherit-parent, inherit-parent
 | 4 | setup-pstack 重写还是最小替换 | 最小替换：保留上游迁移/校验逻辑，只换检测与词汇 |
 | 5 | `agents/*.md` 与 `docs/harness/*` 的取舍 | agents 导入作 persona 来源；其他 harness 文档不导入；lint 允许 provenance 文档 |
 | 6 | 直接 push main 还是 PR 流程 | 默认直接 push（用户已要求分批 commit）；如需 PR 由用户明确 |
+
+## 14. v0.4.0 后的现状（2026-12-23）
+
+前面 1 至 13 节是 2026-12-07 的首次设计记录。2026-12-23 的 0.4.0 改动如下，本文中与这些事实冲突的旧表述以本节为准：
+
+- **多版本 DSH**：`engines.dsh` 改为 `^0.2.2-rc.5 || ^0.2.3-alpha.4 || ^0.3.0-rc.4`，实测 `0.2.2-rc.5`、`0.2.3-alpha.4`、`0.3.0-rc.4`、`0.3.0-rc.5`。兼容门禁改用真正的 `semver`，同时按 npm 默认规则与 DSH 的 `includePrerelease: true` 规则判断，并检查客户端会话契约与 host/preset 配置；CI 逐版本运行。
+- **执行视图**：`pstackActivity` 升至 `stateVersion: 3`，在 `active` 与 `reason` 之外记录最多 40 条 `trace`（触发、技能加载、`pstack_agent` 委派，含 preset、任务标签与时间）。`/how` 等单独技能调用显示“单独技能调用”横幅、轨迹与编队，不显示 playbook 阶段；`/poteto-mode` 触发后显示阶段轨、步骤与验证门禁。
+- **客户端会话读取**：改用标准 `useSessions`、顶层 `refresh`、`SessionListState.byId` 与 `id`，并使用 `displayTitle || title`；子代理在首次出现和结束时刷新投影，修正标题、运行状态、角色与 token 显示。
+- **上游同步**：基线更新为 `8dc8b6a4d148e04599f0f09ea5043e7a8f87a343`（v0.15.51，2026-12-21），移植 harness 无关的模型处理、同族旧 slug 迁移、真实路由传参注释与 DSH Subagent 授权说明；Hermes 适配文档不移植。
+- **验证**：新增 42 项契约测试、Node 22/24 CI 与 4 个 DSH 版本的兼容矩阵；真实 Web 界面在 0.2.2-rc.5、0.3.0-rc.4、0.3.0-rc.5 上验证，包含会话切换无未捕获页面错误；`docs/ui-tab.md` 与两份 README 已按新行为重写，截图来自真实隔离实例。

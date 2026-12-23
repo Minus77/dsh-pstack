@@ -1,10 +1,10 @@
 # pstack-dsh · pstack for DeepSeek Harness
 
-[![release](https://img.shields.io/github/v/tag/Minus77/dsh-pstack?label=release&color=3a42d6)](https://github.com/Minus77/dsh-pstack/tags) [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-3a42d6)](https://github.com/deepseek-ai) [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![release](https://img.shields.io/github/v/tag/Minus77/dsh-pstack?label=release&color=3a42d6)](https://github.com/Minus77/dsh-pstack/tags) [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5%20to%200.3.0--rc.5-3a42d6)](https://github.com/deepseek-ai) [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
 [中文](./README.md) · **English**
 
-A DeepSeek Harness port of poteto's [pstack](https://github.com/backnotprop/pstack): 60 skills, 22 playbooks and 24 principles. Every skill body is rewritten for DSH, delegation runs through `pstack_agent` and agent presets, models are configured per role, and the bundle adds a pstack execution view that only appears once a conversation has actually used pstack — plus four verifiable port gates.
+A DeepSeek Harness port of poteto's [pstack](https://github.com/backnotprop/pstack): 60 skills, 22 playbooks and 24 principles. Every skill body is rewritten for DSH, delegation runs through `pstack_agent` and agent presets, models are configured per role, and the bundle adds a pstack execution view that only appears once a conversation has actually used pstack. The view records triggers, skill loads and delegations. The compatibility gate covers DSH `0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-rc.4` and `0.3.0-rc.5`; the real Web UI ran on `0.2.2-rc.5`, `0.3.0-rc.4` and `0.3.0-rc.5` with no uncaught page errors while switching sessions.
 
 The methodology comes from poteto (Lauren Tan), a React core team member known in Chinese-speaking communities as 土豆姐. AI makes it easy to ship piles of code that look right and are wrong. Her approach runs the other way: if you want to go fast, go deep first. Write less code, and make it right. Reproduce the problem, fix the root cause, verify against the real artifact, and only then fan out to parallel agents you can trust. pstack is that approach written down as 60 skills, 22 playbooks and 24 principles. This repository is an unofficial DeepSeek Harness port. It changes only the call layer (DSH tool names, agent presets, per-role model settings) and leaves the methodology and the playbook steps alone.
 
@@ -12,7 +12,7 @@ How to use the playbooks, step by step: [the guide](./docs/guide/README.md). How
 
 ![pstack execution view](https://raw.githubusercontent.com/Minus77/dsh-pstack/main/docs/screenshots/03-tab.png)
 
-> The flow data in this screenshot is demo data. The two real conditional states are shown below.
+> The screenshot comes from a real isolated DSH 0.3.0-rc.4 instance. The two conditional states are shown below.
 
 ## Why
 
@@ -23,8 +23,10 @@ This port replaces **only the call layer**, keeping the strategy, quality bar an
 - **Complete content**: 60 skills, 22 playbooks, 24 principles and 11 guide chapters, all DSH-native.
 - **Reliable entry points**: `/poteto-mode` works; 19 hot skills plus `/setup-pstack` are model-invocable through the `skill` tool, the other 40 stay user-only and cost no standing tokens.
 - **Executable delegation**: `pstack_agent` plus the `pstack-poteto-agent` / `pstack-comment-sicko` agent presets; models come from `~/.agents/pstack-models.md` per role.
-- **Verifiable**: four gates — Cursor-residue lint, 60-skill verify, DSH compatibility check, upstream change report.
-- **Maintainable**: the upstream baseline is pinned to `backnotprop/pstack` @ `bbbb41f` (v0.15.51); `upstream.json` and `port/port-map.md` record the deltas.
+- **Visible execution**: the read-only tab shows the phase rail, playbook steps, a run trace, agent formation, verification gates and session metrics. A direct skill such as `/how` shows a direct-skill run instead of pretending to wait for playbook steps.
+- **Multi-version support**: `engines.dsh` covers the four tested versions; the compatibility gate checks npm and DSH semver rules, the skill provider, the client session contract, and host and preset configs.
+- **Verifiable**: contract tests, Cursor-residue lint, 60-skill verification, the DSH compatibility gate, the upstream report, and CI on Node 22/24 plus four DSH versions.
+- **Maintainable**: the upstream baseline is pinned to `backnotprop/pstack` @ `8dc8b6a` (v0.15.51, 2026-12-21), including poteto's latest harness-agnostic model handling; `upstream.json` and `port/port-map.md` record the deltas.
 
 ## Features
 
@@ -33,12 +35,15 @@ This port replaces **only the call layer**, keeping the strategy, quality bar an
 | Full skill library | 60 skills covering investigation, design, coding, review, verification, writing and parallelism |
 | 22 playbooks | Routed by `/poteto-mode`: bug fix, feature, refactor, perf, hillclimb, prototype, visual parity, babysit, shipping, autonomous run, and more |
 | 24 principles | Laziness protocol, subtract before you add, fix root causes, prove it works, guard the context window, never block on the human… |
-| pstack tab | A conversation view: phase rail, playbook steps, agent formation, verification gates, session metrics |
+| pstack tab | A read-only conversation view: phase rail, playbook steps, run trace, agent formation, verification gates, session metrics |
+| Run trace | Records triggers, `skill` loads and `pstack_agent` delegations (preset and task label, no prompt), capped at 40 per session |
+| Direct skill runs | `/how` and similar skills show their own trigger and trace; playbook phases and steps stay hidden until `/poteto-mode` starts a playbook |
 | Conditional visibility | The tab appears only in conversations that actually used pstack; every other tab bar is unchanged |
 | Delegation | `pstack_agent` defaults to `pstack-poteto-agent`; `/no-comments` passes `pstack-comment-sicko` (read-only at the tool level) |
 | Per-role models | `~/.agents/pstack-models.md` maps roles to `provider/model` + `reasoning_effort`, defaulting to `inherit-parent` |
 | 19 + 1 catalog policy | Hot-path skills enter the DSH catalog; the rest stay user-only via `/name` |
-| Port gates | `verify` / `lint` / `compat` / `upstream-report` scripts |
+| Multi-version DSH | Works on 0.2.2-rc.5, 0.2.3-alpha.4 and 0.3.0-rc.4/rc.5; CI runs the compatibility gate per version |
+| Port gates | `test` / `verify` / `lint` / `compat` / `upstream-report`, plus CI on Node 22/24 and four DSH versions |
 | Bilingual UI | Tab copy follows the DSH UI language (Chinese / English), nothing to configure |
 | Read-only view | The tab reads session projections; it writes nothing and makes no extra model requests |
 
@@ -52,9 +57,9 @@ pstack removes it again.
 
 ![A plain conversation has no pstack tab](https://raw.githubusercontent.com/Minus77/dsh-pstack/main/docs/screenshots/01-hidden.png)
 
-**After `/poteto-mode`: the pstack tab appears**
+**After `/how`: the pstack tab appears with a direct skill run**
 
-![The tab after /poteto-mode](https://raw.githubusercontent.com/Minus77/dsh-pstack/main/docs/screenshots/02-appears.png)
+![The tab after /how in a direct skill run](https://raw.githubusercontent.com/Minus77/dsh-pstack/main/docs/screenshots/02-appears.png)
 
 Any one of these flips the conversation on, and it stays on:
 
@@ -73,13 +78,16 @@ misclassified.
 
 | Region | Source | Meaning |
 | --- | --- | --- |
-| Phase rail | derived from `todos` | Trigger → Playbook → Execute → Verify → Ship, with the active phase highlighted |
-| Playbook steps | `todos` | The steps `/poteto-mode` copies into the todo list, with progress and the current step |
-| Agent formation | `subagentCatalog` + session list | This conversation and its `pstack_agent` children: role, state, tokens |
-| Verification gates | `todos` | Steps whose text names verification, review or benchmarking |
+| Phase rail | `todos` + recorded trigger | Trigger → Playbook → Execute → Verify → Ship, with the active phase highlighted; shown only when `/poteto-mode` or a later trigger started a playbook |
+| Playbook steps | `todos` | The steps `/poteto-mode` writes into the todo list, with progress and the current step; DSH clears `todos` on the next `turn/start`, so this is the current turn's checklist |
+| Run trace | `pstackActivity.trace` | Triggers, loaded skills and `pstack_agent` delegations (preset and task label); the last 40 entries only, with no prompt text |
+| Agent formation | `subagentCatalog` + session list | This conversation and its `pstack_agent` children: real session titles, running state, preset role and tokens; projections refresh on first sight and on completion |
+| Verification gates | `todos` | Steps whose text names verification, testing, review or benchmarking as whole words; `Checkout` no longer counts |
 | Metrics bar | `sessionStats` / `tokenUsage` / `contextPressure` / `contextBreakdown` | Context occupancy, input/output tokens, turns/steps, model and tool wall time |
 
-**English UI** (follows the DSH locale automatically)
+A direct `/how`, `/why` or other skill shows a "Direct skill run" banner, the run trace and agent formation, without playbook phases, steps or verification gates. A `/poteto-mode` message in the same session turns the playbook view on.
+
+**English execution view** (follows the DSH locale automatically)
 
 ![English UI](https://raw.githubusercontent.com/Minus77/dsh-pstack/main/docs/screenshots/04-english.png)
 
@@ -89,8 +97,8 @@ Implementation notes, the empty state and limits: [docs/ui-tab.md](./docs/ui-tab
 
 ## Install
 
-Requires DeepSeek Harness `0.2.2-rc.5` (`engines.dsh: >=0.2.2-rc.5 <0.3.0`),
-Node.js `>= 22`, and a Web or Desktop profile.
+Requires DeepSeek Harness `0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-rc.4` or `0.3.0-rc.5`
+(`engines.dsh: ^0.2.2-rc.5 || ^0.2.3-alpha.4 || ^0.3.0-rc.4`), Node.js `>= 22`, and a Web or Desktop profile. The compatibility gate runs on all four versions; the real Web UI was verified on 0.2.2-rc.5, 0.3.0-rc.4 and 0.3.0-rc.5. Earlier 0.2.x releases and earlier 0.3.0 pre-releases were not tested and are outside the supported range.
 
 ### 1. Install through the plugin manager (recommended)
 
@@ -101,7 +109,7 @@ DSH → Settings → Plugins → Add plugin, then enter the package name:
 ```
 
 To install straight from the GitHub tag instead, enter
-`github:Minus77/dsh-pstack#v0.3.3`.
+`github:Minus77/dsh-pstack#v0.4.0`. The latest npm release is `0.3.4`; the 0.4.0 changes live on `main` and the `v0.4.0` tag until they are published to npm.
 
 Restart or reload when the app asks.
 
@@ -148,8 +156,10 @@ Restart that profile's Harness.
 ### 2. Verify the install
 
 Open a new conversation and send `/poteto-mode describe your task in one line`.
-After one turn the tab bar should show **pstack**; open it and the agent
-formation section should list this conversation.
+After one turn the tab bar should show **pstack**. Open it: the run trace should
+record the `/poteto-mode` trigger and agent formation should show this
+conversation's real title. A direct skill prompt such as `/how describe this repo in one sentence`
+should show "Direct skill run" instead of playbook phases.
 
 ## Usage
 
@@ -163,6 +173,12 @@ formation section should list this conversation.
 `/poteto-mode` matches the task to a playbook, copies the steps into the todo
 list and delegates through `pstack_agent` where needed. The phase rail and the
 steps list in the tab follow along.
+
+If the model writes no todos, the rail still shows the current phase,
+`Playbook steps` waits for steps, and the run trace still records the trigger
+and any delegations. The next `turn/start`, including the automatic turn after
+a background child finishes, clears the previous checklist under DSH's todo
+rules.
 
 ### Call a skill directly
 
@@ -196,14 +212,33 @@ swarm workers: inherit-parent
 ```
 
 `/setup-pstack` detects the available routes and writes the file. With a single
-provider route, `arena cross-judge` is skipped with an explicit line instead of
+authorized route, `arena cross-judge` is skipped with an explicit line instead of
 faking a cross-vendor verdict. Full template:
 [docs/harness/models-template.md](./docs/harness/models-template.md).
 
+`list_subagent_models` returns only the routes DSH authorizes for this session.
+DSH's Subagent model-selection setting is off by default, so discovery returns
+only the parent route until you enable it. To use other routes, open
+**Plugins → Subagent** and enable the setting for the routes you want (in
+0.2.2-rc.5 the page is **Settings → Plugins → Subagent**). DSH 0.2.2-rc.5
+records the authorized list when a session starts, so start a new session and
+rerun `/setup-pstack` there. DSH 0.2.3-alpha.4 and 0.3.x read the setting on
+each call, so rerunning `/setup-pstack` in the current session is enough. Those
+newer versions also offer **Default Subagent model** on the same page: when it
+names another route, a `pstack_agent` call that omits the route fields runs
+there instead of on the parent route.
+
+`inherit-parent` means omit `provider`, `model` and `reasoning_effort`; the
+child inherits the parent route unless DSH 0.2.3-alpha.4 or 0.3.x has a
+**Default Subagent model** set to another route. With one authorized route
+every role stays `inherit-parent` and the panel skips cross-vendor judges.
+Same-model fan-out still buys independent context, but it shares one vendor's
+blind spots.
+
 ### Update and uninstall
 
-- Update: re-add `@minus77/pstack-dsh` in the plugin manager, or update the
-  local checkout and reinstall.
+- Update: re-add `@minus77/pstack-dsh` in the plugin manager, switch to a newer
+  tag such as `#v0.4.0`, or update the local checkout and reinstall.
 - Uninstall: remove `@minus77/pstack-dsh` in the plugin manager. Skills and the
   tab disappear; existing session logs are untouched.
 
@@ -225,21 +260,35 @@ The rewrite rules live in [docs/harness/dsh.md](./docs/harness/dsh.md).
 
 ```bash
 npm install
+npm test           # contract tests: provider, projection, client render, version range
+npm run smoke:pack # pack the tarball, install it in a scratch dir, load the installed entry points
 npm run check      # verify (60 skills + invocation policy) + lint (Cursor residue)
-npm run compat     # check the provider contract against the installed DSH 0.2.2-rc.5
+npm run compat     # check engine range, provider, client session contract and host/preset configs
 npm run upstream   # upstream change report (needs a .upstream/pstack checkout)
 ```
 
+`npm run compat` reads `DSH_INSTALL_DIR` by default; the Desktop app uses its
+installed version automatically. To check another version, pass `--dsh-dir`:
+
+```bash
+node scripts/check-dsh-compat.mjs --dsh-dir /path/to/dsh/node_modules/@deepseek-ai/dsh
+```
+
+CI runs tests and static gates on Node 22/24, then installs `0.2.2-rc.5`,
+`0.2.3-alpha.4`, `0.3.0-rc.4` and `0.3.0-rc.5` separately and runs the
+compatibility gate on each.
+
 ```
 lib/index.js        host skill provider
-lib/projection.js   pstackActivity projection (decides whether the tab appears)
+lib/projection.js   pstackActivity projection (tab visibility plus the run trace)
 client.js           browser half: the pstack execution view
 skills/             the 60 skills (including playbooks / references / scripts)
 agents/             the two subagent personas
 cordis.patch.yml    bundle patch: provider + pstack_agent + two presets
-scripts/            verify / lint / compat / upstream-report
+scripts/            run-tests / verify / lint / compat / upstream-report
 port/               port map, upstream baseline, exception lists
 docs/               design, adaptation contract, guide, tab notes
+test/               contract tests: provider, projection, client render, version range
 ```
 
 Commits use English Conventional Commits; every batch is pushed straight to
@@ -250,15 +299,24 @@ an automatic merge — see `port/port-map.md`.
 
 - **Web / Desktop profiles only**: headless and ACP profiles have no agent
   preset service, so `pstack_agent` is unavailable.
-- **Single-provider degradation**: same-model fan-out still works, but the
+- **Single-route degradation**: when DSH's Subagent model selection is off or
+  only one route is authorized, same-model fan-out still works, but the
   cross-vendor judge seat is skipped with an explicit line.
 - **Cursor-only features have no 1:1 mapping**: Automations, Bugbot, cloud
   agents, `/loop` and cursor-team-kit tools degrade or print `Skipped in DSH`
   per the adaptation contract.
-- **The tab has no skill-load dimension yet**: DSH publishes no skill-load
-  projection; a Host-side projection is planned.
-- **Child token counts can lag**: a freshly spawned child needs one projection
-  refresh before its token count appears.
+- **Playbook steps follow DSH's todo lifecycle**: the `todos` projection clears
+  on the next `turn/start`. A child completion starts a new turn, so the
+  previous checklist may be gone after a delegation finishes; the run trace and
+  agent formation remain.
+- **The run trace records pstack signals only**: triggers, this bundle's skill
+  loads and `pstack_agent` calls. Ordinary tool calls, model reasoning and
+  prompts stay out; at most 40 entries are kept.
+- **Compatibility has boundaries**: only 0.2.2-rc.5, 0.2.3-alpha.4,
+  0.3.0-rc.4 and 0.3.0-rc.5 were tested. 0.2.3-alpha.4 has only the
+  compatibility-gate result, with no separate Web UI run; the live UI covers
+  the other three. 0.3.0-rc.1 through rc.3 and earlier 0.2.3 alphas are outside
+  the range; a future 0.4 line needs a fresh check.
 - **No money costs**: the DSH client exposes no price table, so the tab reports
   tokens and wall time only.
 - **Upstream sync is manual**: skill bodies are fully rewritten, so upstream
@@ -268,6 +326,8 @@ an automatic merge — see `port/port-map.md`.
 
 - The tab is read-only: it reads this conversation's session projections,
   writes nothing, makes no extra model requests and never touches the network.
+- The run trace stores only the trigger command, skill name, preset, task label
+  and timestamp; it never stores prompts or skill bodies.
 - The plugin collects no telemetry; `/setup-pstack` only writes
   `~/.agents/pstack-models.md`.
 - Session data stays in DSH's own storage; uninstalling the bundle does not
@@ -278,13 +338,13 @@ an automatic merge — see `port/port-map.md`.
 - Skills, playbooks, principles and personas: poteto (Lauren Tan, 土豆姐), MIT, from
   [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack)
   via the [backnotprop/pstack](https://github.com/backnotprop/pstack) mirror @
-  `bbbb41f` (v0.15.51).
+  `8dc8b6a` (v0.15.51, 2026-12-21).
 - This port (bundle, provider, presets, rewrites, tab, scripts): © Lewis Wu,
   MIT. Full provenance in [NOTICE](./NOTICE).
 - The earlier community port
   [aa2246740/pstack-dsh](https://github.com/aa2246740/pstack-dsh) was consulted
   for facts only; no code or prose was copied.
-- UI screenshots come from a real local instance; the one marked "demo data"
-  uses constructed data to show the running layout.
+- UI screenshots come from real runs in an isolated `DSH_HOME`; the data comes
+  from genuine read-only calls against `dsh-pstack`.
 
 [中文](./README.md)

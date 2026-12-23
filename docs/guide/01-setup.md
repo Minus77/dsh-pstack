@@ -4,14 +4,14 @@ In this page you install the bundle, pick which models pstack uses, and run your
 
 ## Install the bundle
 
-Open **Settings** > **Plugins** > **Add plugin** in DeepSeek Harness and give it the pstack-dsh bundle: point the dialog at a local checkout, or paste the tag spec.
+Open **Settings** > **Plugins** > **Add plugin** in DeepSeek Harness and give it the pstack-dsh bundle: enter the npm package name, paste a GitHub tag spec, or point the dialog at a local checkout.
 
 ```text
-/path/to/pstack-dsh
-github:Minus77/dsh-pstack#v0.1.0
+@minus77/pstack-dsh
+github:Minus77/dsh-pstack#v0.4.0
 ```
 
-There is no build step and no npm release, so nothing else has to be installed first. The bundle needs a Web or Desktop profile, because a headless profile has no agent-preset service to run its subagents.
+The npm release is `0.3.4`; the `v0.4.0` tag on GitHub carries the multi-version and run-trace changes in this guide until they are published to npm. There is no build step. The bundle needs DSH `0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-rc.4` or `0.3.0-rc.5` and a Web or Desktop profile, because a headless profile has no agent-preset service to run its subagents.
 
 The bundle adds three things to every session: pstack's 60 skills, 19 of which the model can also load on its own; `pstack_agent`, the delegation tool; and the `pstack-poteto-agent` and `pstack-comment-sicko` presets its children run. Start a new session and type `/` to confirm the skills are in the menu.
 

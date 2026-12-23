@@ -1,9 +1,66 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-23
+
+### Added
+
+- **Multi-version DSH support.** `engines.dsh` is now
+  `^0.2.2-rc.5 || ^0.2.3-alpha.4 || ^0.3.0-rc.4`, tested against
+  `0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-rc.4` and `0.3.0-rc.5`. The old range
+  relied on DSH's `includePrerelease: true`; npm's default semver rejected it
+  on 0.2.3-alpha.4 and the 0.3.0 release candidates.
+- **Run trace in the pstack tab.** `pstackActivity` (`stateVersion: 3`) now
+  folds a bounded trace of triggers, `skill` loads and `pstack_agent`
+  delegations alongside the `active` gate. Entries carry the preset, a cleaned
+  task label and the event timestamp, never prompts or skill bodies. The trace
+  keeps the last 40 entries.
+- **Direct skill mode.** `/how`, `/why` and other non-playbook runs show a
+  "direct skill run" banner with the run trace and agent formation, instead of
+  displaying `/poteto-mode` phases and waiting for playbook steps. A later
+  `/poteto-mode` trigger switches the same session to the playbook view.
+- **Contract tests and CI.** 42 Node tests cover the skill provider,
+  `pstackActivity` folding, client visibility and rendering, and the supported
+  DSH range. `npm run smoke:pack` packs the tarball, installs it in a scratch
+  directory, and loads all 60 skills from the installed entry point. CI runs
+  tests, verify, lint and the pack smoke on Node 22 and 24, then runs the
+  compatibility gate separately on four DSH releases.
+
+### Fixed
+
+- **Client read the wrong DSH session contract.** The tab read `props.hooks`
+  and `listSnapshot.items`, neither of which DSH delivers to a
+  `conversation.view`: the slot renderer strips `hooks`, and `SessionListState`
+  exposes `byId` rows keyed by `id`. The result was fallback parent titles,
+  children that always looked finished, and child token counts stuck at `—`.
+  The client now uses `useSessions`, top-level `refresh`, `byId`, `id` and
+  `displayTitle`, and refreshes a child when it finishes.
+- **Child roles and verification gates.** Child rows show the delegated preset
+  (`pstack_agent · poteto-agent` / `comment-sicko`). Verification and ship
+  keywords now use word boundaries, so `Checkout the branch` no longer counts
+  as a verification gate.
+- **Compatibility gate.** Replaced the hand-rolled `satisfies()` with `semver`
+  under both npm and DSH (`includePrerelease: true`) rules, added checks for
+  the client-session contract, and validated host rows as well as preset plugin
+  rows against their installed schemas.
+- **DSH 0.2.2 session-switch errors.** Registering or disposing the
+  `conversation.view` entry synchronously inside the session-switch listener
+  made DSH 0.2.2 refresh its Views over an outgoing binding that was still
+  tracked. Entering or leaving a pstack session threw
+  `uiConversation.binding: unknown session` as an uncaught page error. Slot
+  reconciliation now waits one macrotask so the switch settles. The real Web UI
+  reports zero page errors across blank, playbook, direct and back to blank on
+  0.2.2-rc.5, 0.3.0-rc.4 and 0.3.0-rc.5.
 
 ### Changed
 
+- **Upstream sync.** Baseline moved from `bbbb41f` to `8dc8b6a`
+  (`backnotprop/pstack`, still v0.15.51, 2026-12-21). Ported the useful ideas
+  natively: `poteto-agent` names no model, model handling is harness-agnostic,
+  old slugs migrate only to a detected same-family route after confirmation,
+  the settings file explains how to pass `provider`, `model` and
+  `reasoning_effort` together, and the Subagent authorization gate is
+  documented. Hermes adapter content and Claude/Cursor model syntax are not
+  vendored.
 - Docs and storefront copy now open with the provenance: pstack is poteto's
   (Lauren Tan, 土豆姐) AI engineering methodology ported to DeepSeek Harness.
   Both READMEs gained an intro paragraph on where the methodology comes from,

@@ -1,6 +1,7 @@
 # The pstack tab
 
-Installing the bundle adds one Conversation View to every started Session:
+Installing the bundle adds one Conversation View to every started Session that
+has used pstack:
 
 ```
 对话 | 轨迹 | pstack | …
@@ -12,12 +13,13 @@ session state, and never calls a model.
 
 ![pstack tab with an active playbook](screenshots/03-tab.png)
 
-*Screenshot: demo data, captured while the view was under development.*
+*Screenshot: an isolated DSH 0.3.0-rc.4 run against this repository.*
 
 ## When it appears
 
 The tab is hidden until the conversation it would describe has used pstack. A
-Host projection (`pstackActivity`) folds the durable log for three signals:
+Host projection (`pstackActivity`, `stateVersion: 3`) folds the durable log for
+three signals:
 
 1. a direct human prompt that starts with a pstack slash command
    (`/poteto-mode`, `/how`, `/why`, …);
@@ -35,33 +37,89 @@ Switching to a conversation that never used pstack therefore removes the tab;
 switching back restores it.
 
 ![hidden on a plain session](screenshots/01-hidden.png)
-![visible after /poteto-mode](screenshots/02-appears.png)
+![visible after /how, showing a direct skill run](screenshots/02-appears.png)
 
-The English UI follows the DSH locale:
+The English execution view follows the DSH locale:
 
 ![English UI](screenshots/04-english.png)
 
-## What it shows
+## The run trace
+
+`pstackActivity` keeps two things: the boolean gate and a bounded `trace` of
+what happened. Each entry is one of three shapes:
+
+| Entry | When it is added | Fields |
+|---|---|---|
+| `trigger` | A direct human prompt starts with a known pstack slash command | `kind`, `name`, `at` |
+| `skill` | A `skill` tool call names one of this package's skills | `kind`, `name`, `at` |
+| `agent` | A `pstack_agent` tool call is recorded | `kind`, `label`, `preset`, `at` |
+
+`name` is the slash-command or skill name. `label` is the `description`
+argument cleaned to one line and capped at 120 characters. `preset` is the
+called `agent_preset`, or `pstack-poteto-agent` when the call omits it. `at` is
+the durable event time in epoch milliseconds, or `null` when the log provides
+none. Prompts, child names, tool bodies and model reasoning are never copied
+into the projection.
+
+The fold keeps the newest 40 entries and drops the oldest once full. `reason`
+stays the first signal that activates the session. Unrelated events return the
+same state reference, so the projection registry suppresses unchanged wire
+updates. Changing the fold semantics bumps `stateVersion`; DSH replays
+persisted sessions under the new version.
+
+## Playbook view and direct skill runs
+
+The tab shows one of two modes from the trace:
+
+- **Playbook**: the trace contains a `/poteto-mode` trigger, or an older
+  persisted state has `reason: "slash:poteto-mode"`. The phase rail, playbook
+  steps and verification gates appear below the metrics.
+- **Direct skill run**: any other activation, such as `/how`, a bare `skill`
+  load or a `pstack_agent` call. A banner shows the command that started the
+  run. Only the run trace and agent formation appear; playbook phases and
+  verification gates stay hidden because no playbook started.
+
+A later `/poteto-mode` message in the same session switches the view to the
+playbook mode while the earlier trace entries remain.
 
 | Region | Source | Meaning |
 |---|---|---|
 | Phase rail | derived from `todos` | Trigger → Playbook → Execute → Verify → Ship; the active phase is the phase of the current todo. Completed phases get a check. |
-| Playbook steps | `todos` projection | The steps `/poteto-mode` copies into the todo list, with progress and the current step. |
-| Agent formation | `subagentCatalog` + session list | This conversation plus `pstack_agent` children: role label, running state, output tokens. |
-| Verification gates | `todos` projection | Todo items whose text names verification (test, review, benchmark, prove, …), with their state. |
+| Playbook steps | `todos` projection | The steps `/poteto-mode` copies into the todo list, with progress and the current step. DSH clears `todos` on the next `turn/start`, so this is the current turn's checklist. |
+| Run trace | `pstackActivity.trace` | Triggers, loaded skills and delegations in order, each with its recorded time. |
+| Agent formation | `subagentCatalog` + session list | This conversation plus its `pstack_agent` children: real session titles, running state, preset role and output tokens. |
+| Verification gates | `todos` projection | Todo items whose text names verification, testing, review or benchmarking as whole words, with their state. |
 | Metrics bar | `sessionStats`, `tokenUsage`, `contextPressure`, `contextBreakdown` | Context occupancy, input/output tokens, turns/steps, model time, tool time. |
 
-Child token counts come from each child Session's `tokenUsage` projection; the
-view refreshes a child's projections once when the child first appears in the
-catalog.
+Playbook phases are inferred from todo text, not from a stored playbook id.
+English keywords use word boundaries, so `Checkout the branch` is not a
+verification gate while `Run tests` and `Review the diff` are.
+
+## Agent data
+
+The tab reads the session list through the standard `useSessions` hook and
+keys rows by `id` from `byId`:
+
+- Parent title: `displayTitle || title`, falling back to "this conversation".
+- Child title and state: the catalog entry supplies the task label; the session
+  list supplies the real title, `running` and the child id.
+- Child role: the catalog's `agentPreset`/`preset` when present, otherwise the
+  preset recorded for the same label in the run trace. The row shows
+  `pstack_agent · poteto-agent` or `pstack_agent · comment-sicko`.
+- Child tokens: `projectionsBySession[id].values.tokenUsage.outputTokens`.
+
+The view calls the top-level `refresh(sessionId)` prop when a child first
+appears and again when it transitions from running to finished. A failed
+refresh is ignored; the view never loops refreshes for an unchanged child.
+Token counts therefore appear when the child finishes instead of waiting for a
+manual tab switch.
 
 ## Empty state
 
-Before `/poteto-mode` runs, the rail is neutral, the steps card explains how to
-start, and the formation shows only this conversation. The metrics bar shows
-dashes or zeros rather than invented values.
-
-![pstack tab after /poteto-mode](screenshots/02-appears.png)
+Before `/poteto-mode` writes todos, the playbook rail is still present, the
+steps card explains that it is waiting for steps, and the run trace records the
+trigger and any delegations that already happened. A direct skill run shows its
+own banner instead. Metrics show dashes or zeros rather than invented values.
 
 ## Behaviour
 
@@ -74,16 +132,29 @@ dashes or zeros rather than invented values.
 - **Locale.** English and Chinese labels are registered through the Client
   locale service and follow the active UI language.
 - **Composer overlay.** The view elects `data-conversation-composer-overlay` and
-  reserves `--dsh-composer-height`, so the floating composer never covers the
-  last card.
+  reserves `--dsh-composer-height` plus 28px at the bottom of its scroll body,
+  so the floating composer does not cover the last card at the end of the
+  scroll.
+- **DSH compatibility.** The browser half uses `useSessions`, top-level
+  `useProjection`, `useSession`, `sessionId` and `refresh`, all present from
+  DSH 0.2.2-rc.5 through 0.3.0-rc.5. `scripts/check-dsh-compat.mjs` checks the
+  client-session contract markers and runs across the tested versions in CI.
+  Tab registration and disposal wait one macrotask after a session switch,
+  because DSH 0.2.2's View refresh runs synchronously over an outgoing binding
+  that is still tracked; the short delay removes the `unknown session` page
+  error on enter and leave transitions.
 
 ## Known limitations
 
-- **No skill-load projection yet.** The tab shows the playbook and delegation
-  state, not which skill the model loaded on each step. DSH publishes no
-  skill-load projection; adding one is a Host-side follow-up (v0.3).
-- **Child metrics need a projection read.** A freshly spawned child shows its
-  row immediately but its token count can lag one refresh cycle.
+- **Trace scope.** Only pstack signals are recorded. Ordinary tool calls,
+  reasoning and prompts stay out, and only the newest 40 entries are kept.
+- **Child metrics are best effort.** A child's tokens refresh on first sight
+  and on completion. If that projection read fails, the row keeps its previous
+  value until the next catalog or running-state change.
+- **Steps are todo-derived.** DSH has no playbook-id projection. Steps and
+  gates come from the current `todos`, which DSH clears on the next
+  `turn/start`; a child completion starts a new turn and may clear the previous
+  checklist. In direct-skill mode, todos are not shown as playbook steps.
 - **One tab per Session, no aggregate page.** There is no cross-session
   dashboard; open the Session whose run you want to inspect.
 - **No cost in currency.** DSH does not expose a price table to the client, so

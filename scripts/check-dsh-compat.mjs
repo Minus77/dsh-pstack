@@ -113,11 +113,6 @@ else {
 }
 
 // ---- 4. client-session contract -------------------------------------------
-// The tab reads the session list through `useSessions`, then keys rows by `id`
-// from `byId`, looks up child tokens in `projectionsBySession`, and calls the
-// top-level `refresh` prop. A DSH release that renames or removes one of these
-// would leave the tab rendering fallback titles, false "finished" states, and
-// missing tokens instead of failing loudly, so check the source contract here.
 const scopeDir = dirname(dshDir)
 function installedSource(packageName, candidates) {
   for (const candidate of candidates) {
@@ -151,11 +146,9 @@ if (sessionServiceSource && uiSessionSource) {
 }
 
 // ---- 5. host and preset rows ------------------------------------------------
-// Each mounted row's `config` is validated by that package's own Schemastery
-// `Config` when the row activates. A row that omits a field the installed DSH
-// requires therefore installs cleanly and only throws when the preset is
-// mounted — the failure `pstack_agent` showed as "tool-fs-search: invalid
-// config". Validate every host row and every nested preset plugin row here.
+// Schemastery validates a row's `config` when it activates: a missing field
+// installs cleanly and only throws when mounted, as `pstack_agent` once did
+// with "tool-fs-search: invalid config".
 const { parse: parseYaml } = await import('yaml')
 const { createRequire } = await import('node:module')
 const { pathToFileURL } = await import('node:url')

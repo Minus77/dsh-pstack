@@ -26,3 +26,27 @@ jobs:
       - run: npm test
       - run: npm run check
       - run: npm pack --dry-run
+
+  compat:
+    name: DSH ${{ matrix.dsh }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh:
+          - 0.2.2-rc.5
+          - 0.2.3-alpha.4
+          - 0.3.0-rc.4
+          - 0.3.0-rc.5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install DSH ${{ matrix.dsh }}
+        run: npm install --prefix "$RUNNER_TEMP/dsh-runtime" --ignore-scripts --no-audit --no-fund --no-save --package-lock=false "@deepseek-ai/dsh@${{ matrix.dsh }}"
+      - name: Check compatibility
+        run: node scripts/check-dsh-compat.mjs --dsh-dir "$RUNNER_TEMP/dsh-runtime/node_modules/@deepseek-ai/dsh"

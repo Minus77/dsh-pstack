@@ -5,11 +5,17 @@
  *   node scripts/check-dsh-compat.mjs [--dsh-dir <@deepseek-ai/dsh package dir>]
  *
  * Checks:
- *   1. The installed DSH version satisfies this package's `engines.dsh`.
+ *   1. The installed DSH version satisfies this package's `engines.dsh`, under
+ *      both npm's default semver rules and DSH's own evaluator rules
+ *      (`includePrerelease: true`).
  *   2. `@deepseek-ai/dsh-skill` resolves from that installation and its source
  *      still declares the provider contract this bundle implements.
  *   3. Dynamic: mount `lib/index.js` into a stand-in registry and read every
  *      skill back through `list()` + `get()`.
+ *   4. The client-session contract the tab reads (`byId`, `projectionsBySession`,
+ *      `refreshProjections`, `useSessions`) still exists in the installed DSH.
+ *   5. Every host row and every preset plugin row validates against its
+ *      installed plugin's own `Config` schema.
  *
  * Exits non-zero when any check fails, so a DSH upgrade can be re-verified
  * with one command.
@@ -17,10 +23,11 @@
  * @module scripts/check-dsh-compat
  */
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import semver from 'semver'
 
 // A Desktop DSH lives inside app.asar, which plain Node cannot read. Re-exec
 // under the running Electron binary in Node mode, which is ASAR-aware.
@@ -54,56 +61,13 @@ if (!dshDir) {
 }
 
 // ---- 1. version range ------------------------------------------------------
-/** Compare two semver-ish versions, prerelease included. */
-function compare(a, b) {
-  const parse = (value) => value.replace(/^v/, '').split('-')
-  const [ac, ap] = parse(a)
-  const [bc, bp] = parse(b)
-  const an = ac.split('.').map(Number)
-  const bn = bc.split('.').map(Number)
-  for (let i = 0; i < 3; i += 1) {
-    if ((an[i] ?? 0) !== (bn[i] ?? 0)) return (an[i] ?? 0) - (bn[i] ?? 0)
-  }
-  if (!ap && !bp) return 0
-  if (!ap) return 1
-  if (!bp) return -1
-  const ax = ap.split('.')
-  const bx = bp.split('.')
-  for (let i = 0; i < Math.max(ax.length, bx.length); i += 1) {
-    const av = ax[i]
-    const bv = bx[i]
-    if (av === bv) continue
-    if (av === undefined) return -1
-    if (bv === undefined) return 1
-    const anum = /^\d+$/.test(av)
-    const bnum = /^\d+$/.test(bv)
-    if (anum && bnum) return Number(av) - Number(bv)
-    if (anum) return -1
-    if (bnum) return 1
-    return av.localeCompare(bv)
-  }
-  return 0
-}
-
-function satisfies(version, range) {
-  return range.split(/\s+/).every((part) => {
-    const match = /^(>=|<=|>|<|=)?(.+)$/.exec(part)
-    if (!match) return true
-    const [, operator = '=', target] = match
-    const delta = compare(version, target)
-    if (operator === '>=') return delta >= 0
-    if (operator === '<=') return delta <= 0
-    if (operator === '>') return delta > 0
-    if (operator === '<') return delta < 0
-    return delta === 0
-  })
-}
-
 const dshVersion = JSON.parse(readFileSync(join(dshDir, 'package.json'), 'utf8')).version
-if (!satisfies(dshVersion, pkg.engines.dsh)) {
-  problems.push(`DSH ${dshVersion} does not satisfy engines.dsh ${pkg.engines.dsh}`)
+const npmRange = semver.satisfies(dshVersion, pkg.engines.dsh)
+const dshRange = semver.satisfies(dshVersion, pkg.engines.dsh, { includePrerelease: true })
+if (!npmRange || !dshRange) {
+  problems.push(`DSH ${dshVersion} does not satisfy engines.dsh ${pkg.engines.dsh} (npm semver: ${npmRange ? 'pass' : 'fail'}, DSH includePrerelease: ${dshRange ? 'pass' : 'fail'})`)
 } else {
-  notes.push(`DSH ${dshVersion} satisfies engines.dsh ${pkg.engines.dsh}`)
+  notes.push(`DSH ${dshVersion} satisfies engines.dsh ${pkg.engines.dsh} under npm and DSH semver rules`)
 }
 
 // ---- 2. provider contract --------------------------------------------------
@@ -148,45 +112,87 @@ else {
   notes.push(`provider lists ${candidates.length} skills and loads every body`)
 }
 
-// ---- 4. preset rows --------------------------------------------------------
-// Each preset mounts packages from this DSH installation, and a mounted row's
-// `config` is validated by that package's own Schemastery `Config` when the row
-// activates. A row that omits a field the installed DSH requires therefore
-// installs cleanly and only throws when the preset is mounted — the failure
-// `pstack_agent` showed as "tool-fs-search: invalid config". Validate every
-// preset plugin row against its schema here instead.
+// ---- 4. client-session contract -------------------------------------------
+// The tab reads the session list through `useSessions`, then keys rows by `id`
+// from `byId`, looks up child tokens in `projectionsBySession`, and calls the
+// top-level `refresh` prop. A DSH release that renames or removes one of these
+// would leave the tab rendering fallback titles, false "finished" states, and
+// missing tokens instead of failing loudly, so check the source contract here.
+const scopeDir = dirname(dshDir)
+function installedSource(packageName, candidates) {
+  for (const candidate of candidates) {
+    const file = join(scopeDir, packageName, candidate)
+    if (existsSync(file)) return readFileSync(file, 'utf8')
+  }
+  return ''
+}
+const sessionServiceSource = installedSource('dsh-api-session-controller', [
+  'src/client/sessions/service.ts',
+  'lib/index.js'
+])
+const uiSessionSource = installedSource('dsh-client-ui-session', [
+  'src/client/index.ts',
+  'lib/index.js'
+])
+if (!sessionServiceSource) problems.push('cannot read @deepseek-ai/dsh-api-session-controller client session source')
+for (const marker of ['byId', 'projectionsBySession', 'refreshProjections', 'binding(']) {
+  if (sessionServiceSource && !sessionServiceSource.includes(marker)) {
+    problems.push(`@deepseek-ai/dsh-api-session-controller no longer exposes client marker ${marker}`)
+  }
+}
+if (!uiSessionSource) problems.push('cannot read @deepseek-ai/dsh-client-ui-session source')
+for (const marker of ['useSessions', 'sessionId']) {
+  if (uiSessionSource && !uiSessionSource.includes(marker)) {
+    problems.push(`@deepseek-ai/dsh-client-ui-session no longer supplies ${marker}`)
+  }
+}
+if (sessionServiceSource && uiSessionSource) {
+  notes.push('client session contract exposes byId, projectionsBySession, refreshProjections, binding, useSessions, sessionId')
+}
+
+// ---- 5. host and preset rows ------------------------------------------------
+// Each mounted row's `config` is validated by that package's own Schemastery
+// `Config` when the row activates. A row that omits a field the installed DSH
+// requires therefore installs cleanly and only throws when the preset is
+// mounted — the failure `pstack_agent` showed as "tool-fs-search: invalid
+// config". Validate every host row and every nested preset plugin row here.
 const { parse: parseYaml } = await import('yaml')
 const { createRequire } = await import('node:module')
 const { pathToFileURL } = await import('node:url')
 const patchLayers = parseYaml(readFileSync(join(pkgRoot, 'cordis.patch.yml'), 'utf8'), { logLevel: 'silent' })
-const presetRows = (patchLayers ?? [])
-  .flatMap((layer) => layer?.insert ?? [])
-  .filter((row) => row?.name === '@deepseek-ai/dsh-agent-preset')
+const hostRows = (patchLayers ?? []).flatMap((layer) => layer?.insert ?? [])
+const presetRows = hostRows.filter((row) => row?.name === '@deepseek-ai/dsh-agent-preset')
 if (presetRows.length === 0) problems.push('cordis.patch.yml declares no @deepseek-ai/dsh-agent-preset row')
 const resolveFromDsh = createRequire(join(dshDir, 'package.json'))
 let validatedRows = 0
-for (const preset of presetRows) {
-  for (const plugin of preset?.config?.plugins ?? []) {
-    if (typeof plugin?.name !== 'string' || typeof plugin.id !== 'string') continue
-    let entry
-    try {
-      entry = resolveFromDsh.resolve(plugin.name)
-    } catch {
-      problems.push(`${preset.id}/${plugin.id}: ${plugin.name} does not resolve from this DSH installation`)
-      continue
-    }
-    const module = await import(pathToFileURL(entry).href)
-    if (typeof module.Config !== 'function') continue
-    try {
-      module.Config(plugin.config ?? {})
-      validatedRows += 1
-    } catch (error) {
-      const detail = String(error?.message ?? error).split('\n').map((line) => line.trim()).filter(Boolean)
-      problems.push(`${preset.id}/${plugin.id} (${plugin.name}): ${detail.join(' ')}`)
-    }
+async function validateRow(owner, plugin) {
+  if (typeof plugin?.name !== 'string' || typeof plugin.id !== 'string') return
+  if (plugin.name === pkg.name) return
+  let entry
+  try {
+    entry = resolveFromDsh.resolve(plugin.name)
+  } catch {
+    problems.push(`${owner}/${plugin.id}: ${plugin.name} does not resolve from this DSH installation`)
+    return
+  }
+  const module = await import(pathToFileURL(entry).href)
+  if (typeof module.Config !== 'function') return
+  try {
+    module.Config(plugin.config ?? {})
+    validatedRows += 1
+  } catch (error) {
+    const detail = String(error?.message ?? error).split('\n').map((line) => line.trim()).filter(Boolean)
+    problems.push(`${owner}/${plugin.id} (${plugin.name}): ${detail.join(' ')}`)
   }
 }
-notes.push(`validated ${validatedRows} preset plugin row(s) against their schemas`)
+for (const row of hostRows) {
+  if (typeof row?.name !== 'string' || typeof row?.id !== 'string') continue
+  await validateRow('patch', row)
+  if (row.name === '@deepseek-ai/dsh-agent-preset') {
+    for (const plugin of row?.config?.plugins ?? []) await validateRow(row.id, plugin)
+  }
+}
+notes.push(`validated ${validatedRows} host and preset plugin row(s) against their schemas`)
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(`FAIL ${problem}`)

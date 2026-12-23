@@ -37,6 +37,7 @@
     "zod": "^4.6.6"
   },
   "scripts": {
+    "test": "node --test test",
     "verify": "node scripts/verify-skills.mjs --expect 60 --policy",
     "compat": "node scripts/check-dsh-compat.mjs",
     "lint": "node scripts/lint-no-cursor-terms.mjs",

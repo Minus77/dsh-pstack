@@ -79,7 +79,7 @@ function createScheduler() {
   }
 }
 
-function loadClientFactory(react, scheduler = createScheduler()) {
+function loadClientFactory(react, scheduler = createScheduler(), { releaseVersion = '0.4.0-rc.2' } = {}) {
   let loaded
   const window = {
     __ModuleLoader__: {
@@ -88,6 +88,7 @@ function loadClientFactory(react, scheduler = createScheduler()) {
       }
     }
   }
+  if (releaseVersion !== null) window.__DSH_BOOT__ = { release: { version: releaseVersion } }
   vm.runInNewContext(CLIENT_SOURCE, {
     window,
     setTimeout: scheduler.setTimeout,
@@ -267,10 +268,10 @@ const directFixture = () => ({
   }
 })
 
-function createViewHarness() {
+function createViewHarness({ releaseVersion = '0.4.0-rc.2' } = {}) {
   const runtime = createReactRuntime()
   const scheduler = createScheduler()
-  const plugin = loadClientFactory(runtime.react, scheduler)
+  const plugin = loadClientFactory(runtime.react, scheduler, { releaseVersion })
   const harness = createHarness({ active: true })
   plugin.apply(harness.ctx)
   scheduler.flush()
@@ -288,7 +289,7 @@ function createViewHarness() {
     component,
     refreshCalls,
     t,
-    render(fixture, overrides = {}) {
+    renderTree(fixture, overrides = {}) {
       runtime.begin()
       const tree = component({
         useProjection: key => fixture.projections[key],
@@ -300,7 +301,10 @@ function createViewHarness() {
         ...overrides
       })
       runtime.flush()
-      return renderText(tree)
+      return tree
+    },
+    render(fixture, overrides = {}) {
+      return renderText(this.renderTree(fixture, overrides))
     }
   }
 }
@@ -349,7 +353,7 @@ test('the tab is absent until pstackActivity is active in the current session', 
   assert.equal(options.order, 20)
   assert.equal(options.locale, 'pstack')
   assert.equal(options.label(), 'pstack.view.pstack')
-  const injected = options.inject()
+  const injected = options.inject('parent-1')
   assert.deepEqual(Object.keys(injected), ['refresh'])
   assert.equal(typeof injected.refresh, 'function')
   assert.equal(typeof harness.state.registrations[0].component, 'function')
@@ -491,4 +495,66 @@ test('an old-format activity without trace still chooses the right mode', () => 
   fixture.projections.pstackActivity = { active: true, reason: 'slash:poteto-mode' }
   const playbook = view.render(fixture)
   assert.match(playbook, /Playbook steps/)
+})
+
+test('DSH 0.4 layout fills the view and reaches under the composer without the removed overlay attribute', () => {
+  const view = createViewHarness({ releaseVersion: '0.4.0-rc.2' })
+  const tree = view.renderTree(playbookFixture())
+  const root = tree
+  assert.equal('data-conversation-composer-overlay' in root.props, false)
+  const style = root.props.style
+  assert.equal(style.display, 'flex')
+  assert.equal(style.flexDirection, 'column')
+  assert.equal(style.flex, '1 1 0')
+  assert.equal(style.minHeight, 0)
+  assert.equal(style.zIndex, 1)
+  assert.equal(style.isolation, 'isolate')
+  assert.equal(style.marginBlock, '1px calc(-1 * var(--dsh-composer-height, 152px))')
+  assert.equal(style.overflow, 'hidden')
+  assert.equal('height' in style, false)
+  const scroll = tree.children[0]
+  assert.equal(scroll.props.style.overflow, 'auto')
+  assert.equal(scroll.props.style.paddingBottom, 'calc(var(--dsh-composer-height, 152px) + 28px)')
+})
+
+test('DSH 0.2.2-0.3.x keeps the composer overlay opt-in and the full-height root', () => {
+  for (const releaseVersion of ['0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-rc.4', '0.3.0-rc.5']) {
+    const view = createViewHarness({ releaseVersion })
+    const tree = view.renderTree(playbookFixture())
+    const root = tree
+    assert.equal(root.props['data-conversation-composer-overlay'], '', releaseVersion)
+    const style = root.props.style
+    assert.equal(style.height, '100%', releaseVersion)
+    assert.equal(style.flex, undefined, releaseVersion)
+    assert.equal(style.marginBlock, undefined, releaseVersion)
+    assert.equal(style.zIndex, undefined, releaseVersion)
+    const scroll = tree.children[0]
+    assert.equal(scroll.props.style.paddingBottom, 'calc(var(--dsh-composer-height, 152px) + 28px)')
+  }
+})
+
+test('the composer layout follows the boot release version', () => {
+  const cases = [
+    ['0.4.0-rc.2', false],
+    ['0.4.0', false],
+    ['0.4.9', false],
+    ['0.5.0', false],
+    ['1.0.0', false],
+    [null, false],
+    ['0.3.9', true],
+    ['not-a-version', false]
+  ]
+  for (const [releaseVersion, legacy] of cases) {
+    const view = createViewHarness({ releaseVersion })
+    const root = view.renderTree(playbookFixture())
+    assert.equal(root.props['data-conversation-composer-overlay'] !== undefined, legacy, String(releaseVersion))
+    assert.equal(root.props.style.height === '100%', legacy, String(releaseVersion))
+  }
+})
+
+test('client source declares both composer layout modes and reads the boot release', () => {
+  assert.match(CLIENT_SOURCE, /__DSH_BOOT__/)
+  assert.match(CLIENT_SOURCE, /data-conversation-composer-overlay/)
+  assert.match(CLIENT_SOURCE, /marginBlock: '1px calc\(-1 \* var\(--dsh-composer-height, 152px\)\)'/)
+  assert.match(CLIENT_SOURCE, /calc\(var\(--dsh-composer-height, 152px\) \+ 28px\)/)
 })

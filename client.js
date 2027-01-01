@@ -138,6 +138,22 @@ window.__ModuleLoader__.load({
       'pstack-comment-sicko': 'trace.preset.commentSicko'
     }
 
+    // DSH 0.4.0 removed the `data-conversation-composer-overlay` opt-in: a
+    // Conversation View is now an ordinary flex item that reaches under the
+    // floating composer with a negative end margin and stacks above the width
+    // handles. Releases 0.2.2 through 0.3.x still need the attribute and a
+    // full-height root. Every supported release publishes its version in
+    // `window.__DSH_BOOT__.release`; default to the 0.4 layout when absent.
+    function usesLegacyComposerOverlay() {
+      const version = window.__DSH_BOOT__?.release?.version
+      if (typeof version !== 'string') return false
+      const match = /^(\d+)\.(\d+)/.exec(version)
+      if (match === null) return false
+      const major = Number(match[1])
+      const minor = Number(match[2])
+      return major === 0 && minor < 4
+    }
+
     function asItems(value) {
       return Array.isArray(value) ? value.filter(item => item && typeof item === 'object') : []
     }
@@ -182,7 +198,6 @@ window.__ModuleLoader__.load({
       root: {
         display: 'flex',
         flexDirection: 'column',
-        height: '100%',
         minHeight: 0,
         overflow: 'hidden',
         background: 'var(--dsw-alias-bg-base)',
@@ -362,6 +377,22 @@ window.__ModuleLoader__.load({
         borderRadius: 6,
         background: 'color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent)'
       }
+    }
+
+    // DSH 0.4+: full-bleed flex item that extends under the floating composer
+    // by the composer's published height and sits above the width handles.
+    css.rootModern = {
+      ...css.root,
+      flex: '1 1 0',
+      zIndex: 1,
+      isolation: 'isolate',
+      marginBlock: '1px calc(-1 * var(--dsh-composer-height, 152px))'
+    }
+    // DSH 0.2.2-0.3.x: full-height root inside the View area, paired with the
+    // `data-conversation-composer-overlay` attribute on the root element.
+    css.rootLegacy = {
+      ...css.root,
+      height: '100%'
     }
 
     function fmtTokens(value) {
@@ -617,8 +648,12 @@ window.__ModuleLoader__.load({
       const parentEntry = byId.get(String(sessionId))
       const parentTitle = parentEntry?.displayTitle || parentEntry?.title || t('agents.parent')
       const runningChildren = children.filter(child => child.running).length
+      const legacyOverlay = usesLegacyComposerOverlay()
+      const rootProps = legacyOverlay
+        ? { style: css.rootLegacy, 'data-conversation-composer-overlay': '' }
+        : { style: css.rootModern }
 
-      return h('div', { style: css.root, 'data-conversation-composer-overlay': '' }, [
+      return h('div', rootProps, [
         h('div', { key: 'scroll', style: css.scroll }, [
         h('header', { key: 'h', style: css.header }, [
           h('div', { key: 'l' }, [

@@ -1,5 +1,7 @@
 # Final-HEAD real-UI regression
 
+> Historical snapshot for the v0.4.0 release line. The DSH 0.4.0-rc.2 rerun with the version-aware composer layout is in [dsh-040.md](./dsh-040.md).
+
 Run after the comment review and after `v0.4.0` was tagged, on commit `7205df0`. This closes the review gap where the post-refactor client had only been re-smoked on 0.3.0-rc.4. Each line below is the raw summary printed by the local harness script; the web servers and browser sessions were stopped afterwards.
 
 Setup: npm-installed DSH runtimes under `.verify/runtimes/`, Node 24.24.0, `agent-browser 0.39.0`, viewport 1280x800. The `0.2.2-rc.5` and `0.3.0-rc.5` runs replay the durable v4 logs written by the 0.3.0-rc.4 live turns; no model turn ran on those runtimes. `0.3.0-rc.4` used the English-locale isolated home. The pre-fix exploratory report is `multiversion-ui.md`.

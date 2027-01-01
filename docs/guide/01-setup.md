@@ -8,10 +8,10 @@ Open **Settings** > **Plugins** > **Add plugin** in DeepSeek Harness and give it
 
 ```text
 @minus77/pstack-dsh
-github:Minus77/dsh-pstack#v0.4.0
+github:Minus77/dsh-pstack#v0.5.0
 ```
 
-The npm release is `0.3.4`; the `v0.4.0` tag on GitHub carries the multi-version and run-trace changes in this guide until they are published to npm. There is no build step. The bundle needs DSH `0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-rc.4` or `0.3.0-rc.5` and a Web or Desktop profile, because a headless profile has no agent-preset service to run its subagents.
+The npm release is `0.3.4`; the `v0.5.0` tag on GitHub carries the DSH 0.4.0-rc.2 compatibility, composer-overlay split and verification evidence in this guide until they are published to npm. There is no build step. The bundle needs DSH `0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-rc.4`, `0.3.0-rc.5` or `0.4.0-rc.2` and a Web or Desktop profile, because a headless profile has no agent-preset service to run its subagents.
 
 The bundle adds three things to every session: pstack's 60 skills, 19 of which the model can also load on its own; `pstack_agent`, the delegation tool; and the `pstack-poteto-agent` and `pstack-comment-sicko` presets its children run. Start a new session and type `/` to confirm the skills are in the menu.
 
@@ -27,7 +27,7 @@ Run:
 
 [`/setup-pstack`](../../skills/setup-pstack/SKILL.md) asks the harness which routes it can delegate to with `list_subagent_models`, asks for a reasoning budget, shows you each role (code delegates, judgment, the review panels), and asks what you want. Answer the questions. It writes `~/.agents/pstack-models.md`, a small file every pstack skill reads when it picks a route for a child. DeepSeek Harness does not load that file on its own, so a role with no line runs on `inherit-parent`.
 
-`list_subagent_models` returns only the routes DeepSeek Harness authorizes for this session. The Subagent model-selection setting is off by default, so a session that has not authorized other routes sees only the parent's current route. To offer more, open **Plugins** in the sidebar, select **Subagent** in the Official group, and turn on the model-selection setting on that page for the routes you want. On DSH 0.2.2-rc.5 the list is recorded when a session starts, so start a new session and rerun `/setup-pstack` there. On DSH 0.2.3-alpha.4 and 0.3.x the setting applies to the next call in every session, so rerunning `/setup-pstack` in the current session is enough. DSH 0.2.3-alpha.4 and 0.3.x also have **Default Subagent model** on that page; set to a route other than **Same as parent agent**, it replaces parent inheritance for a `pstack_agent` call that omits the route fields.
+`list_subagent_models` returns only the routes DeepSeek Harness authorizes for this session. The Subagent model-selection setting is off by default, so a session that has not authorized other routes sees only the parent's current route. To offer more, open **Plugins** in the sidebar, select **Subagent** in the Official group, and turn on the model-selection setting on that page for the routes you want. On DSH 0.2.2-rc.5 the list is recorded when a session starts, so start a new session and rerun `/setup-pstack` there. On DSH 0.2.3-alpha.4 and 0.3.x/0.4.x the setting applies to the next call in every session, so rerunning `/setup-pstack` in the current session is enough. DSH 0.2.3-alpha.4 and 0.3.x/0.4.x also have **Default Subagent model** on that page; set to a route other than **Same as parent agent**, it replaces parent inheritance for a `pstack_agent` call that omits the route fields.
 
 The defaults are the same as the `large` budget: every role inherits the session's route, and the panel and swarm lists fan out children that inherit it too. A real value is `<provider>/<model>`, optionally with a reasoning effort the route advertises; `list_subagent_models` reports the pairs and the levels you can pass. `inherit-parent` is the literal value that means "omit `provider`, `model`, and `reasoning_effort`, so the child runs on the configured default, which is the session's route unless you set **Default Subagent model**". It is not a model name. On the `pstack_agent` call, `provider` and `model` are supplied together and `reasoning_effort` is valid only with both.
 

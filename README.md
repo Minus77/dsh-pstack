@@ -1,10 +1,10 @@
 # pstack-dsh · DeepSeek Harness 版 pstack
 
-[![release](https://img.shields.io/github/v/tag/Minus77/dsh-pstack?label=release&color=3a42d6)](https://github.com/Minus77/dsh-pstack/tags) [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5%20to%200.3.0--rc.5-3a42d6)](https://github.com/deepseek-ai) [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![release](https://img.shields.io/github/v/tag/Minus77/dsh-pstack?label=release&color=3a42d6)](https://github.com/Minus77/dsh-pstack/tags) [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5%20to%200.4.0--rc.2-3a42d6)](https://github.com/deepseek-ai) [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
 **中文** · [English](./README_en.md)
 
-poteto 的 [pstack](https://github.com/backnotprop/pstack)（60 个技能、22 个 playbook、24 条原则）的 DeepSeek Harness 移植。技能正文全部 DSH 化，子代理走 `pstack_agent` + agent preset，模型按角色配置，并带一个**用过 pstack 才出现**的执行视图 tab：它记录触发、技能加载和子代理委派，并按 DSH 版本分别校验兼容性。兼容门禁覆盖 DSH `0.2.2-rc.5`、`0.2.3-alpha.4`、`0.3.0-rc.4`、`0.3.0-rc.5`；真实 Web 界面在 `0.2.2-rc.5`、`0.3.0-rc.4`、`0.3.0-rc.5` 上跑通，会话切换无未捕获页面错误。
+poteto 的 [pstack](https://github.com/backnotprop/pstack)（60 个技能、22 个 playbook、24 条原则）的 DeepSeek Harness 移植。技能正文全部 DSH 化，子代理走 `pstack_agent` + agent preset，模型按角色配置，并带一个**用过 pstack 才出现**的执行视图 tab：它记录触发、技能加载和子代理委派，并按 DSH 版本分别校验兼容性。兼容门禁覆盖 DSH `0.2.2-rc.5`、`0.2.3-alpha.4`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-rc.2`；真实 Web 界面在五个版本上都跑通，会话切换无未捕获页面错误。
 
 这套方法论来自土豆姐 [poteto](https://github.com/poteto)（Lauren Tan），React 核心团队成员。AI 很容易写出一大堆看起来对、其实不对的代码。她的做法正好相反：想快，先深入。写更少、更对的代码，先复现再修根因，改完用真实产物验证，确认可信之后再并行。pstack 是她把这套做法写成的成套技能与流程：60 个技能、22 个 playbook、24 条原则。本仓库是它的非官方 DeepSeek Harness 移植，只换调用层（工具名、子代理 preset、按角色的模型配置），方法论本身和 playbook 步骤不动。
 
@@ -12,7 +12,7 @@ poteto 的 [pstack](https://github.com/backnotprop/pstack)（60 个技能、22 �
 
 ![pstack 执行视图](https://raw.githubusercontent.com/Minus77/dsh-pstack/main/docs/screenshots/03-tab.png)
 
-> 截图来自真实运行的 DSH 0.3.0-rc.4 隔离实例；条件显示的两种状态见下文。
+> 截图来自真实运行的 DSH 0.3.0-rc.4 隔离实例；条件显示的两种状态见下文。0.4.0-rc.2 的实机截图见 [兼容证据](./docs/audit/evidence/dsh-040.md)。
 
 ## 它解决什么问题
 
@@ -24,8 +24,8 @@ pstack 不是代码，是土豆姐把自己日常的工程纪律写成的一套"
 - **入口可靠**：`/poteto-mode` 正常触发；19 个热路径技能 + `/setup-pstack` 可被模型用 `skill` 工具加载，其余 40 个保持用户专用、不占常驻 token。
 - **可执行**：`pstack_agent` 委派 + `pstack-poteto-agent` / `pstack-comment-sicko` 两个 agent preset；模型按角色读 `~/.agents/pstack-models.md`。
 - **执行可见**：只读 tab 展示阶段轨、playbook 步骤、执行轨迹、Agent 编队、验证门禁与会话指标。直接用 `/how` 等技能时显示“单独技能调用”，不套用 playbook 阶段。
-- **多版本可靠**：`engines.dsh` 实测覆盖 0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.4、0.3.0-rc.5；兼容门禁同时校验 npm 与 DSH 两套 semver 规则、provider、客户端会话契约和 host/preset 配置。
-- **可验证**：契约测试、Cursor 残留 lint、60 技能校验、DSH 兼容门禁、上游变更报告，以及 Node 22/24 与 4 个 DSH 版本的 CI。
+- **多版本可靠**：`engines.dsh` 实测覆盖 0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.2；兼容门禁同时校验 npm 与 DSH 两套 semver 规则、provider、客户端会话与 composer overlay 契约、host/preset 配置（含 18 条行）。
+- **可验证**：契约测试、Cursor 残留 lint、60 技能校验、DSH 兼容门禁、上游变更报告，以及 Node 22/24 与 5 个 DSH 版本的 CI。
 - **可跟进**：上游基线锁定为 `backnotprop/pstack` @ `8dc8b6a`（v0.15.51，2026-12-21），已同步土豆姐“模型处理与 harness 无关”的最新调整；`upstream.json` + `port/port-map.md` 记录差异。
 
 ## 功能
@@ -42,8 +42,8 @@ pstack 不是代码，是土豆姐把自己日常的工程纪律写成的一套"
 | 委派子代理 | `pstack_agent` 默认 `pstack-poteto-agent`，`/no-comments` 传 `pstack-comment-sicko`（工具级只读） |
 | 行级模型配置 | `~/.agents/pstack-models.md` 按角色写 `provider/model` + `reasoning_effort`，缺省 `inherit-parent` |
 | 19 + 1 目录策略 | 热路径技能进 DSH catalog；其余用户 `/name` 触发 |
-| 多版本 DSH | 兼容 0.2.2-rc.5、0.2.3-alpha.4 与 0.3.0-rc.4/rc.5；CI 逐版本运行兼容门禁 |
-| 移植门禁 | `test` / `verify` / `lint` / `compat` / `upstream-report`，外加 Node 22/24 与 4 个 DSH 版本的 CI |
+| 多版本 DSH | 兼容 0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.4/rc.5 与 0.4.0-rc.2；0.4 用新 flex 布局，旧版保留 composer overlay 兼容路径；CI 逐版本运行兼容门禁 |
+| 移植门禁 | `test` / `verify` / `lint` / `compat` / `upstream-report`，外加 Node 22/24 与 5 个 DSH 版本的 CI |
 | 双语界面 | tab 文案跟随 DSH 界面语言（中文 / English），无需单独设置 |
 | 只读可视化 | tab 只读 session projection，不写回状态、不发额外模型请求 |
 
@@ -92,7 +92,7 @@ tab 平时不存在。第一次真正用上 pstack 之后，当前会话才出�
 
 ## 安装
 
-要求：DeepSeek Harness `0.2.2-rc.5`、`0.2.3-alpha.4`、`0.3.0-rc.4` 或 `0.3.0-rc.5`（`engines.dsh: ^0.2.2-rc.5 || ^0.2.3-alpha.4 || ^0.3.0-rc.4`），Node.js `>= 22`，Web 或 Desktop profile。兼容门禁在四个版本上运行；真实 Web 界面在 0.2.2-rc.5、0.3.0-rc.4、0.3.0-rc.5 上验证。更早的 0.2.x 与 0.3.0 预发布版未验证，不在支持范围内。
+要求：DeepSeek Harness `0.2.2-rc.5`、`0.2.3-alpha.4`、`0.3.0-rc.4`、`0.3.0-rc.5` 或 `0.4.0-rc.2`（`engines.dsh: ^0.2.2-rc.5 || ^0.2.3-alpha.4 || ^0.3.0-rc.4 || ^0.4.0-rc.2`），Node.js `>= 22`，Web 或 Desktop profile。兼容门禁在五个版本上运行；真实 Web 界面在五个版本上都验证过（0.4.0-rc.2 走新的 flex 布局，0.2.2-rc.5 至 0.3.0-rc.5 走旧的 overlay 属性）。更早的 0.2.x、0.3.0 预发布版与 0.4.0-rc.2 之前的 0.4 预发布版未验证，不在支持范围内。
 
 ### 1. 插件管理器安装（推荐）
 
@@ -102,10 +102,10 @@ DSH → 设置 → 插件 → 添加插件，输入包名：
 @minus77/pstack-dsh
 ```
 
-装完重启或按提示刷新页面。npm 最新发布版是 `0.3.4`；本文的 0.4.0 改动在 `main` 与 `v0.4.0` tag，未发布到 npm 前可从 GitHub tag 直装：
+装完重启或按提示刷新页面。npm 最新发布版是 `0.3.4`；本文的 0.5.0 改动在 `main` 与 `v0.5.0` tag，未发布到 npm 前可从 GitHub tag 直装：
 
 ```text
-github:Minus77/dsh-pstack#v0.4.0
+github:Minus77/dsh-pstack#v0.5.0
 ```
 
 <details>
@@ -194,13 +194,13 @@ swarm workers: inherit-parent
 
 `/setup-pstack` 会自动检测可用路由并写入。只有一个授权路由时，`arena cross-judge` 会显式跳过并标注，不会伪造跨厂商结论。完整模板见 [docs/harness/models-template.md](./docs/harness/models-template.md)。
 
-`list_subagent_models` 只返回 DSH 当前授权给这个会话的路由。DSH 的 Subagent 模型选择开关默认关闭，关闭时只返回父会话当前路由；要使用其他路由，在 **Plugins → Subagent** 页打开允许子代理选择模型的开关并选中路由（0.2.2-rc.5 为 **Settings → Plugins → Subagent**）。0.2.2-rc.5 在会话创建时记录授权，需要新建会话后重跑 `/setup-pstack`；0.2.3-alpha.4 与 0.3.x 在下一次调用生效，当前会话重跑即可。0.2.3-alpha.4 与 0.3.x 的同一页还有 **Default Subagent model**：设成其他路由后，省略路由字段的 `pstack_agent` 调用会走这个默认路由，不再继承父会话。
+`list_subagent_models` 只返回 DSH 当前授权给这个会话的路由。DSH 的 Subagent 模型选择开关默认关闭，关闭时只返回父会话当前路由；要使用其他路由，在 **Plugins → Subagent** 页打开允许子代理选择模型的开关并选中路由（0.2.2-rc.5 为 **Settings → Plugins → Subagent**）。0.2.2-rc.5 在会话创建时记录授权，需要新建会话后重跑 `/setup-pstack`；0.2.3-alpha.4 与 0.3.x/0.4.x 在下一次调用生效，当前会话重跑即可。0.2.3-alpha.4 与 0.3.x/0.4.x 的同一页还有 **Default Subagent model**：设成其他路由后，省略路由字段的 `pstack_agent` 调用会走这个默认路由，不再继承父会话。
 
-`inherit-parent` 表示省略 `provider`、`model` 与 `reasoning_effort` 三个字段，默认继承父会话路由；如果 0.2.3-alpha.4 或 0.3.x 通过 **Default Subagent model** 指定了别的路由，省略字段时走该默认路由。只有一个授权路由时，各角色保持 `inherit-parent`，面板跳过跨厂商评委；同模型 fan-out 仍有独立上下文价值，但不会带来跨厂商的盲区互补。
+`inherit-parent` 表示省略 `provider`、`model` 与 `reasoning_effort` 三个字段，默认继承父会话路由；如果 0.2.3-alpha.4 或 0.3.x/0.4.x 通过 **Default Subagent model** 指定了别的路由，省略字段时走该默认路由。只有一个授权路由时，各角色保持 `inherit-parent`，面板跳过跨厂商评委；同模型 fan-out 仍有独立上下文价值，但不会带来跨厂商的盲区互补。
 
 ### 更新与卸载
 
-- 更新：插件管理器里重新添加 `@minus77/pstack-dsh` 拉取最新版；从 tag 装的则换成新 tag 地址（例如 `#v0.4.0`）。
+- 更新：插件管理器里重新添加 `@minus77/pstack-dsh` 拉取最新版；从 tag 装的则换成新 tag 地址（例如 `#v0.5.0`）。
 - 卸载：插件管理器移除 `@minus77/pstack-dsh`；技能与 tab 一并消失，已产生的会话日志不受影响。
 
 ## 技能组成
@@ -223,7 +223,7 @@ npm install
 npm test           # 契约测试：provider / projection / client 渲染 / 版本范围
 npm run smoke:pack # 打包 tarball，在干净目录安装并加载真实入口
 npm run check      # verify（60 技能 + invocation 策略）+ lint（Cursor 残留）
-npm run compat     # 对照本机 DSH 校验引擎范围、provider、客户端会话契约与 host/preset 配置
+npm run compat     # 对照本机 DSH 校验引擎范围、provider、客户端会话与 composer overlay 契约、host/preset 配置（18 条行）
 npm run upstream   # 上游变更报告（需要 .upstream/pstack checkout）
 ```
 
@@ -233,7 +233,7 @@ npm run upstream   # 上游变更报告（需要 .upstream/pstack checkout）
 node scripts/check-dsh-compat.mjs --dsh-dir /path/to/dsh/node_modules/@deepseek-ai/dsh
 ```
 
-CI 在 Node 22/24 上运行测试与静态门禁，并分别安装 `0.2.2-rc.5`、`0.2.3-alpha.4`、`0.3.0-rc.4`、`0.3.0-rc.5` 运行兼容门禁。
+CI 在 Node 22/24 上运行测试与静态门禁，并分别安装 `0.2.2-rc.5`、`0.2.3-alpha.4`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-rc.2` 运行兼容门禁。
 
 ```
 lib/index.js         host 技能 provider
@@ -257,7 +257,7 @@ test/                契约测试：provider、projection、client 渲染、版�
 - **Cursor 专属能力无 1:1 对应**：Automations、Bugbot、cloud agents、`/loop`、`cursor-team-kit` 工具按改写契约降级或标注 `Skipped in DSH`。
 - **Playbook 步骤跟着 DSH 的 todo 生命周期**：DSH 的 `todos` 在下一轮 `turn/start` 清空；子代理完成通知会启动新回合，所以子代理跑完后上一轮清单可能已经清空，执行轨迹和 Agent 编队仍保留。
 - **执行轨迹只记录 pstack 信号**：触发命令名、本包技能名、`pstack_agent` 的 preset 与模型填写的任务标签、时间戳；不保存 prompt 字段、子代理原始名称、工具正文或推理。任务标签是模型填写的 `description`，压成一行并截到 120 字符，应视为会话可见信息。最多保留最近 40 条，更早的会丢弃；卡片只显示当前条数，不单独显示丢弃数量。
-- **兼容范围有边界**：只验证了 0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.4、0.3.0-rc.5。真实 Web 界面在 0.2.2-rc.5、0.3.0-rc.4、0.3.0-rc.5 上验证；其中 0.2.2-rc.5 与 0.3.0-rc.5 用 0.3.0-rc.4 写出的持久日志回放，没有在这两个运行时上跑新的模型回合。0.2.3-alpha.4 只有兼容门禁结果。0.3.0 的 rc.1 至 rc.3 与 0.2.3 更早的 alpha 未纳入，未来 0.4 需要重新验证。
+- **兼容范围有边界**：只验证了 0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.4、0.3.0-rc.5、0.4.0-rc.2。真实 Web 界面在五个版本上都跑通：空白会话隐藏 tab，playbook 与 `/how` 会话出现 tab 并渲染，切到新会话后 tab 移除，页面错误数为 0；布局在 0.4.0-rc.2 走新的 flex 布局，在 0.2.2-rc.5 至 0.3.0-rc.5 走旧的 composer overlay 属性。五个版本都用 0.3.0-rc.4 写出的持久 v4 日志回放，没有在这些运行时上跑新的模型回合或真实 `pstack_agent` 派发。0.3.0-rc.1 至 rc.3、0.4.0-rc.2 之前的 0.4 预发布版与 0.2.3 更早的 alpha 未纳入。
 - **不做货币成本**：DSH 客户端没有价格表，tab 只报 token 与耗时。
 - **上游同步为手动**：技能正文全量改写，无法自动合并上游 diff。
 

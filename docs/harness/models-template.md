@@ -55,8 +55,9 @@ authorized others returns only the parent's current route. To authorize more,
 open **Plugins** in the sidebar, select **Subagent** in the Official group, and
 turn on the model-selection setting on that page for the routes you want. On
 DSH 0.2.2-rc.5 the authorized list is recorded when a session is created, so
-start a new session afterward; DSH 0.2.3-alpha.4 and 0.3.x read the setting on
-each call. DSH 0.2.3-alpha.4 and 0.3.x also offer **Default Subagent model** on
+start a new session afterward; DSH 0.2.3-alpha.4 and 0.3.x/0.4.x read the
+setting on each call. DSH 0.2.3-alpha.4 and 0.3.x/0.4.x also offer **Default
+Subagent model** on
 that page; set to a route other than **Same as parent agent**, it replaces
 parent inheritance for calls that omit the route fields. If the tool is not
 mounted, ask the user for the ids; never guess.

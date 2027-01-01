@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.5.0 — 2027-01-02
+
+### Added
+
+- **DSH 0.4.0-rc.2 support.** `engines.dsh` is now
+  `^0.2.2-rc.5 || ^0.2.3-alpha.4 || ^0.3.0-rc.4 || ^0.4.0-rc.2`; the
+  compatibility gate and CI matrix cover `0.4.0-rc.2` alongside the four
+  existing versions. The gate validates all 18 host and preset rows (the two
+  `@deepseek-ai/dsh-agent-preset` rows through their default export's `Config`
+  and `entryListProblem`), checks the client session, locale, module-loader and
+  composer-overlay contracts per release, and prints passing notes even when a
+  problem is found.
+- **Version-aware composer overlay.** DSH 0.4.0 removed the
+  `data-conversation-composer-overlay` opt-in. `client.js` now selects the
+  layout from `window.__DSH_BOOT__.release.version`: 0.4+ renders a flex root
+  (`flex: 1 1 0`, `min-height: 0`, `z-index: 1`, `isolation: isolate`,
+  `margin-block: 1px calc(-1 * var(--dsh-composer-height, 152px))`) that
+  reaches under the floating composer and stacks above the width handles;
+  0.2.2–0.3.x keep `height: 100%` and the legacy attribute. Both modes reserve
+  `--dsh-composer-height` plus 28px at the end of the scroll body. The root
+  carries `data-pstack-root` for layout verification.
+- **Real 0.4.0-rc.2 Web UI evidence.** The isolated Web UI harness now runs on
+  all five supported versions: 0.4.0-rc.2 uses the new flex layout and the
+  legacy versions keep the overlay attribute; every run passes tab visibility,
+  playbook/direct rendering and session-switch checks with zero page errors and
+  no version exemption. Raw summaries, layout measurements and screenshots are
+  in `docs/audit/evidence/dsh-040.md`.
+
+### Changed
+
+- `lib/index.js`, `lib/projection.js` and `cordis.patch.yml` needed no code
+  change for 0.4.0-rc.2: the skill provider, `pstackActivity` projection
+  (`stateVersion: 3`), `tool-subagent` config and both agent presets already
+  match the 0.4 contracts.
+- Compatibility gate output now lists passing checks before failures; its row
+  validation uses `module.Config ?? module.default?.Config` and reports rows
+  with no schema instead of skipping them silently.
+- README, guide, harness contract, UI notes and design record now describe the
+  five-version range, the dual composer layout and the 0.4.0-rc.2 evidence. The
+  real-UI limitation is updated: 0.2.3-alpha.4 now has a live UI run, and all
+  five runs replay durable v4 logs written on 0.3.0-rc.4 without live model
+  turns or new `pstack_agent` dispatch.
+- Contract tests grew from 42 to 50, covering both composer layouts, the boot
+  release switch, the modern root style, the updated version range and the new
+  metadata.
+
 ## 0.4.0 — 2026-12-23
 
 ### Added

@@ -13,7 +13,7 @@ session state, and never calls a model.
 
 ![pstack tab with an active playbook](screenshots/03-tab.png)
 
-*Screenshot: an isolated DSH 0.3.0-rc.4 run against this repository.*
+*Screenshot: an isolated DSH 0.3.0-rc.4 run against this repository. Real 0.4.0-rc.2 captures are in [the 0.4 evidence report](./audit/evidence/dsh-040.md).*
 
 ## When it appears
 
@@ -132,18 +132,26 @@ own banner instead. Metrics show dashes or zeros rather than invented values.
   model-facing tool; the catalog and request prefix are unchanged.
 - **Locale.** English and Chinese labels are registered through the Client
   locale service and follow the active UI language.
-- **Composer overlay.** The view elects `data-conversation-composer-overlay` and
-  reserves `--dsh-composer-height` plus 28px at the bottom of its scroll body,
-  so the floating composer does not cover the last card at the end of the
-  scroll.
+- **Composer overlay.** On DSH 0.4.0+ the view is an ordinary flex item of the
+  Conversation view area (`flex: 1 1 0`, `min-height: 0`, `z-index: 1`,
+  `margin-block: 1px calc(-1 * var(--dsh-composer-height, 152px))`) that
+  reaches under the floating composer and stacks above the width handles;
+  DSH 0.4.0 removed the `data-conversation-composer-overlay` opt-in. On DSH
+  0.2.2 through 0.3.x the root keeps `height: 100%` and that legacy attribute.
+  The client chooses between the two from
+  `window.__DSH_BOOT__.release.version` (0.4 and later use the flex layout) and
+  marks the root with `data-pstack-root`. Both modes reserve
+  `--dsh-composer-height` plus 28px at the bottom of the scroll body, so the
+  floating composer does not cover the last card at the end of the scroll.
 - **DSH compatibility.** The browser half uses `useSessions`, top-level
   `useProjection`, `useSession`, `sessionId` and `refresh`, all present from
-  DSH 0.2.2-rc.5 through 0.3.0-rc.5. `scripts/check-dsh-compat.mjs` checks the
-  client-session contract markers and runs across the tested versions in CI.
-  Tab registration and disposal wait one macrotask after a session switch,
-  because DSH 0.2.2's View refresh runs synchronously over an outgoing binding
-  that is still tracked; the short delay removes the `unknown session` page
-  error on enter and leave transitions.
+  DSH 0.2.2-rc.5 through 0.4.0-rc.2. `scripts/check-dsh-compat.mjs` checks the
+  client-session, locale, module-loader and composer-overlay contracts for the
+  installed release, validates all 18 host/preset rows and runs across the five
+  tested versions in CI. Tab registration and disposal wait one macrotask
+  after a session switch, because DSH 0.2.2's View refresh runs synchronously
+  over an outgoing binding that is still tracked; the short delay removes the
+  `unknown session` page error on enter and leave transitions.
 
 ## Known limitations
 
@@ -153,10 +161,14 @@ own banner instead. Metrics show dashes or zeros rather than invented values.
   model-authored `description` text flattened and capped at 120 characters, so
   they are session-visible metadata, not an anonymity guarantee. Only the
   newest 40 entries are kept.
-- **Cross-version UI evidence.** The 0.2.2-rc.5 and 0.3.0-rc.5 runs replay
-  durable logs written on 0.3.0-rc.4; no live model turn ran on those
-  runtimes. 0.2.3-alpha.4 is covered by the compatibility gate only. All
-  authors and reviewers share one provider route.
+- **Cross-version UI evidence.** All five supported versions ran the real Web
+  UI harness (0.4.0-rc.2 plus 0.2.2-rc.5, 0.2.3-alpha.4, 0.3.0-rc.4 and
+  0.3.0-rc.5). Each replays durable v4 logs written on 0.3.0-rc.4; no live
+  model turn or `pstack_agent` dispatch ran on these runtimes. 0.4.0-rc.2 uses
+  the flex layout and the older versions keep the legacy overlay attribute;
+  all report zero page errors. Raw summaries and screenshots are in
+  [the 0.4 evidence report](./audit/evidence/dsh-040.md). All authors and
+  reviewers share one provider route.
 - **Child metrics are best effort.** A child's tokens refresh on first sight
   and on completion. If that projection read fails, the row keeps its previous
   value until the next catalog or running-state change.

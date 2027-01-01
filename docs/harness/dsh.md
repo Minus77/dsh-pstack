@@ -112,8 +112,9 @@ interrogate reviewers: inherit-parent, inherit-parent
   default, so with it off you see only the parent's current route. Turn it on
   and select the routes you want on the **Subagent** page under **Plugins** in
   the sidebar. On DSH 0.2.2-rc.5 the authorized list is recorded when a session is
-  created, so start a new session afterward; DSH 0.2.3-alpha.4 and 0.3.x read
-  the setting on each call. DSH 0.2.3-alpha.4 and 0.3.x also offer **Default
+  created, so start a new session afterward; DSH 0.2.3-alpha.4 and 0.3.x/0.4.x
+  read the setting on each call. DSH 0.2.3-alpha.4 and 0.3.x/0.4.x also offer
+  **Default
   Subagent model** on that page; set to a route other than **Same as parent
   agent**, it replaces parent inheritance for calls that omit the route fields.
 - On the `pstack_agent` call, `provider` and `model` are supplied together;

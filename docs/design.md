@@ -396,3 +396,12 @@ interrogate reviewers: inherit-parent, inherit-parent
 - **客户端会话读取**：改用标准 `useSessions`、顶层 `refresh`、`SessionListState.byId` 与 `id`，并使用 `displayTitle || title`；子代理在首次出现和结束时刷新投影，修正标题、运行状态、角色与 token 显示。
 - **上游同步**：基线更新为 `8dc8b6a4d148e04599f0f09ea5043e7a8f87a343`（v0.15.51，2026-12-21），移植 harness 无关的模型处理、同族旧 slug 迁移、真实路由传参注释与 DSH Subagent 授权说明；Hermes 适配文档不移植。
 - **验证**：新增 42 项契约测试、Node 22/24 CI 与 4 个 DSH 版本的兼容矩阵；真实 Web 界面在 0.2.2-rc.5、0.3.0-rc.4、0.3.0-rc.5 上验证，包含会话切换无未捕获页面错误；`docs/ui-tab.md` 与两份 README 已按新行为重写，截图来自真实隔离实例。
+
+## 15. v0.5.0 后的现状（2027-01-02）
+
+v0.5.0 支持到 DSH `0.4.0-rc.2`。前面各节的旧版本表述保留为历史记录，与当前实现冲突处以此节为准：
+
+- **DSH 0.4 兼容**：`engines.dsh` 扩为 `^0.2.2-rc.5 || ^0.2.3-alpha.4 || ^0.3.0-rc.4 || ^0.4.0-rc.2`。DSH 0.4.0-alpha.2 移除了 `data-conversation-composer-overlay`，`client.js` 按 `window.__DSH_BOOT__.release.version` 分流：0.4+ 用 `flex: 1 1 0`、`min-height: 0`、`z-index: 1`、`margin-block: 1px calc(-1 * var(--dsh-composer-height, 152px))` 的 flex View；0.2.2–0.3.x 保留 `height: 100%` 与旧属性。
+- **宿主与 preset**：`lib/index.js`、`lib/projection.js` 与 `cordis.patch.yml` 对 0.4.0-rc.2 无需改动；18 条 host/preset 行（含两条 `@deepseek-ai/dsh-agent-preset` 行，经默认导出的 `AgentPreset.Config` 校验）全部通过。
+- **兼容门禁**：`scripts/check-dsh-compat.mjs` 增加 0.4 composer overlay 契约、客户端会话/slot/locale/模块加载器标记、宿主 projection/tool-subagent/spawn 契约；校验 `AgentPreset` 默认导出的 `Config` 与 `entryListProblem`；即使有问题也打印已通过项。CI 兼容矩阵扩为 5 个版本。
+- **验证**：50 项契约测试；五个支持版本的兼容门禁全部通过（含 app.asar 0.4.0-rc.2）；真实 Web 界面在五个版本上跑通（0.4 新布局、旧版旧布局），页面错误为 0；原始记录与截图见 `docs/audit/evidence/dsh-040.md`。

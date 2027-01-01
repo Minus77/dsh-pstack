@@ -1,10 +1,10 @@
 # pstack-dsh · pstack for DeepSeek Harness
 
-[![release](https://img.shields.io/github/v/tag/Minus77/dsh-pstack?label=release&color=3a42d6)](https://github.com/Minus77/dsh-pstack/tags) [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5%20to%200.3.0--rc.5-3a42d6)](https://github.com/deepseek-ai) [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![release](https://img.shields.io/github/v/tag/Minus77/dsh-pstack?label=release&color=3a42d6)](https://github.com/Minus77/dsh-pstack/tags) [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5%20to%200.4.0--rc.2-3a42d6)](https://github.com/deepseek-ai) [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
 [中文](./README.md) · **English**
 
-A DeepSeek Harness port of poteto's [pstack](https://github.com/backnotprop/pstack): 60 skills, 22 playbooks and 24 principles. Every skill body is rewritten for DSH, delegation runs through `pstack_agent` and agent presets, models are configured per role, and the bundle adds a pstack execution view that only appears once a conversation has actually used pstack. The view records triggers, skill loads and delegations. The compatibility gate covers DSH `0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-rc.4` and `0.3.0-rc.5`; the real Web UI ran on `0.2.2-rc.5`, `0.3.0-rc.4` and `0.3.0-rc.5` with no uncaught page errors while switching sessions.
+A DeepSeek Harness port of poteto's [pstack](https://github.com/backnotprop/pstack): 60 skills, 22 playbooks and 24 principles. Every skill body is rewritten for DSH, delegation runs through `pstack_agent` and agent presets, models are configured per role, and the bundle adds a pstack execution view that only appears once a conversation has actually used pstack. The view records triggers, skill loads and delegations. The compatibility gate covers DSH `0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-rc.2`; the real Web UI ran on all five versions with no uncaught page errors while switching sessions.
 
 The methodology comes from poteto (Lauren Tan), a React core team member known in Chinese-speaking communities as 土豆姐. AI makes it easy to ship piles of code that look right and are wrong. Her approach runs the other way: if you want to go fast, go deep first. Write less code, and make it right. Reproduce the problem, fix the root cause, verify against the real artifact, and only then fan out to parallel agents you can trust. pstack is that approach written down as 60 skills, 22 playbooks and 24 principles. This repository is an unofficial DeepSeek Harness port. It changes only the call layer (DSH tool names, agent presets, per-role model settings) and leaves the methodology and the playbook steps alone.
 
@@ -12,7 +12,7 @@ How to use the playbooks, step by step: [the guide](./docs/guide/README.md). How
 
 ![pstack execution view](https://raw.githubusercontent.com/Minus77/dsh-pstack/main/docs/screenshots/03-tab.png)
 
-> The screenshot comes from a real isolated DSH 0.3.0-rc.4 instance. The two conditional states are shown below.
+> The screenshot comes from a real isolated DSH 0.3.0-rc.4 instance. The two conditional states are shown below. Real 0.4.0-rc.2 captures are in the [compatibility evidence](./docs/audit/evidence/dsh-040.md).
 
 ## Why
 
@@ -24,8 +24,8 @@ This port replaces **only the call layer**, keeping the strategy, quality bar an
 - **Reliable entry points**: `/poteto-mode` works; 19 hot skills plus `/setup-pstack` are model-invocable through the `skill` tool, the other 40 stay user-only and cost no standing tokens.
 - **Executable delegation**: `pstack_agent` plus the `pstack-poteto-agent` / `pstack-comment-sicko` agent presets; models come from `~/.agents/pstack-models.md` per role.
 - **Visible execution**: the read-only tab shows the phase rail, playbook steps, a run trace, agent formation, verification gates and session metrics. A direct skill such as `/how` shows a direct-skill run instead of pretending to wait for playbook steps.
-- **Multi-version support**: `engines.dsh` covers the four tested versions; the compatibility gate checks npm and DSH semver rules, the skill provider, the client session contract, and host and preset configs.
-- **Verifiable**: contract tests, Cursor-residue lint, 60-skill verification, the DSH compatibility gate, the upstream report, and CI on Node 22/24 plus four DSH versions.
+- **Multi-version support**: `engines.dsh` covers the five tested versions; the compatibility gate checks npm and DSH semver rules, the skill provider, the client session and composer-overlay contracts, and 18 host and preset rows.
+- **Verifiable**: contract tests, Cursor-residue lint, 60-skill verification, the DSH compatibility gate, the upstream report, and CI on Node 22/24 plus five DSH versions.
 - **Maintainable**: the upstream baseline is pinned to `backnotprop/pstack` @ `8dc8b6a` (v0.15.51, 2026-12-21), including poteto's latest harness-agnostic model handling; `upstream.json` and `port/port-map.md` record the deltas.
 
 ## Features
@@ -42,8 +42,8 @@ This port replaces **only the call layer**, keeping the strategy, quality bar an
 | Delegation | `pstack_agent` defaults to `pstack-poteto-agent`; `/no-comments` passes `pstack-comment-sicko` (read-only at the tool level) |
 | Per-role models | `~/.agents/pstack-models.md` maps roles to `provider/model` + `reasoning_effort`, defaulting to `inherit-parent` |
 | 19 + 1 catalog policy | Hot-path skills enter the DSH catalog; the rest stay user-only via `/name` |
-| Multi-version DSH | Works on 0.2.2-rc.5, 0.2.3-alpha.4 and 0.3.0-rc.4/rc.5; CI runs the compatibility gate per version |
-| Port gates | `test` / `verify` / `lint` / `compat` / `upstream-report`, plus CI on Node 22/24 and four DSH versions |
+| Multi-version DSH | Works on 0.2.2-rc.5, 0.2.3-alpha.4, 0.3.0-rc.4/rc.5 and 0.4.0-rc.2; 0.4 uses the new flex layout while older releases keep the composer-overlay path; CI runs the gate per version |
+| Port gates | `test` / `verify` / `lint` / `compat` / `upstream-report`, plus CI on Node 22/24 and five DSH versions |
 | Bilingual UI | Tab copy follows the DSH UI language (Chinese / English), nothing to configure |
 | Read-only view | The tab reads session projections; it writes nothing and makes no extra model requests |
 
@@ -97,8 +97,8 @@ Implementation notes, the empty state and limits: [docs/ui-tab.md](./docs/ui-tab
 
 ## Install
 
-Requires DeepSeek Harness `0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-rc.4` or `0.3.0-rc.5`
-(`engines.dsh: ^0.2.2-rc.5 || ^0.2.3-alpha.4 || ^0.3.0-rc.4`), Node.js `>= 22`, and a Web or Desktop profile. The compatibility gate runs on all four versions; the real Web UI was verified on 0.2.2-rc.5, 0.3.0-rc.4 and 0.3.0-rc.5. Earlier 0.2.x releases and earlier 0.3.0 pre-releases were not tested and are outside the supported range.
+Requires DeepSeek Harness `0.2.2-rc.5`, `0.2.3-alpha.4`, `0.3.0-rc.4`, `0.3.0-rc.5` or `0.4.0-rc.2`
+(`engines.dsh: ^0.2.2-rc.5 || ^0.2.3-alpha.4 || ^0.3.0-rc.4 || ^0.4.0-rc.2`), Node.js `>= 22`, and a Web or Desktop profile. The compatibility gate runs on all five versions; the real Web UI was verified on all five (0.4.0-rc.2 uses the new flex layout, 0.2.2-rc.5 through 0.3.0-rc.5 use the legacy overlay attribute). Earlier 0.2.x releases, earlier 0.3.0 pre-releases and 0.4 pre-releases before 0.4.0-rc.2 were not tested and are outside the supported range.
 
 ### 1. Install through the plugin manager (recommended)
 
@@ -109,7 +109,7 @@ DSH → Settings → Plugins → Add plugin, then enter the package name:
 ```
 
 To install straight from the GitHub tag instead, enter
-`github:Minus77/dsh-pstack#v0.4.0`. The latest npm release is `0.3.4`; the 0.4.0 changes live on `main` and the `v0.4.0` tag until they are published to npm.
+`github:Minus77/dsh-pstack#v0.5.0`. The latest npm release is `0.3.4`; the 0.5.0 changes live on `main` and the `v0.5.0` tag until they are published to npm.
 
 Restart or reload when the app asks.
 
@@ -222,14 +222,14 @@ only the parent route until you enable it. To use other routes, open
 **Plugins → Subagent** and enable the setting for the routes you want (in
 0.2.2-rc.5 the page is **Settings → Plugins → Subagent**). DSH 0.2.2-rc.5
 records the authorized list when a session starts, so start a new session and
-rerun `/setup-pstack` there. DSH 0.2.3-alpha.4 and 0.3.x read the setting on
+rerun `/setup-pstack` there. DSH 0.2.3-alpha.4 and 0.3.x/0.4.x read the setting on
 each call, so rerunning `/setup-pstack` in the current session is enough. Those
 newer versions also offer **Default Subagent model** on the same page: when it
 names another route, a `pstack_agent` call that omits the route fields runs
 there instead of on the parent route.
 
 `inherit-parent` means omit `provider`, `model` and `reasoning_effort`; the
-child inherits the parent route unless DSH 0.2.3-alpha.4 or 0.3.x has a
+child inherits the parent route unless DSH 0.2.3-alpha.4 or 0.3.x/0.4.x has a
 **Default Subagent model** set to another route. With one authorized route
 every role stays `inherit-parent` and the panel skips cross-vendor judges.
 Same-model fan-out still buys independent context, but it shares one vendor's
@@ -238,7 +238,7 @@ blind spots.
 ### Update and uninstall
 
 - Update: re-add `@minus77/pstack-dsh` in the plugin manager, switch to a newer
-  tag such as `#v0.4.0`, or update the local checkout and reinstall.
+  tag such as `#v0.5.0`, or update the local checkout and reinstall.
 - Uninstall: remove `@minus77/pstack-dsh` in the plugin manager. Skills and the
   tab disappear; existing session logs are untouched.
 
@@ -263,7 +263,7 @@ npm install
 npm test           # contract tests: provider, projection, client render, version range
 npm run smoke:pack # pack the tarball, install it in a scratch dir, load the installed entry points
 npm run check      # verify (60 skills + invocation policy) + lint (Cursor residue)
-npm run compat     # check engine range, provider, client session contract and host/preset configs
+npm run compat     # check engine range, provider, client session and composer-overlay contracts, and 18 host/preset rows
 npm run upstream   # upstream change report (needs a .upstream/pstack checkout)
 ```
 
@@ -275,8 +275,8 @@ node scripts/check-dsh-compat.mjs --dsh-dir /path/to/dsh/node_modules/@deepseek-
 ```
 
 CI runs tests and static gates on Node 22/24, then installs `0.2.2-rc.5`,
-`0.2.3-alpha.4`, `0.3.0-rc.4` and `0.3.0-rc.5` separately and runs the
-compatibility gate on each.
+`0.2.3-alpha.4`, `0.3.0-rc.4`, `0.3.0-rc.5` and `0.4.0-rc.2` separately and runs
+the compatibility gate on each.
 
 ```
 lib/index.js        host skill provider
@@ -317,12 +317,14 @@ an automatic merge — see `port/port-map.md`.
   The newest 40 entries are kept and older ones are dropped; the card shows the
   current count without a separate marker for dropped entries.
 - **Compatibility has boundaries**: only 0.2.2-rc.5, 0.2.3-alpha.4,
-  0.3.0-rc.4 and 0.3.0-rc.5 were tested. The real Web UI was verified on
-  0.2.2-rc.5, 0.3.0-rc.4 and 0.3.0-rc.5; the 0.2.2-rc.5 and 0.3.0-rc.5 runs
-  replay durable logs written on 0.3.0-rc.4, with no live model turn on those
-  runtimes. 0.2.3-alpha.4 has only the compatibility-gate result. 0.3.0-rc.1
-  through rc.3 and earlier 0.2.3 alphas are outside the range; a future 0.4
-  line needs a fresh check.
+  0.3.0-rc.4, 0.3.0-rc.5 and 0.4.0-rc.2 were tested. The real Web UI passed on
+  all five: a blank session hides the tab, playbook and `/how` sessions show and
+  render it, a new session removes it, and page errors stay at 0. The layout
+  uses the new flex View on 0.4.0-rc.2 and the legacy composer-overlay attribute
+  on 0.2.2-rc.5 through 0.3.0-rc.5. All five replay durable v4 logs written on
+  0.3.0-rc.4; no new model turn or live `pstack_agent` dispatch ran on those
+  runtimes. 0.3.0-rc.1 through rc.3, 0.4 pre-releases before 0.4.0-rc.2 and
+  earlier 0.2.3 alphas are outside the range.
 - **No money costs**: the DSH client exposes no price table, so the tab reports
   tokens and wall time only.
 - **Upstream sync is manual**: skill bodies are fully rewritten, so upstream

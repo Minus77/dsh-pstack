@@ -4,14 +4,16 @@ import semver from 'semver'
 
 import pkg from '../package.json' with { type: 'json' }
 
-const TESTED = ['0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-rc.4', '0.3.0-rc.5']
+const TESTED = ['0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-rc.2']
 const REJECTED = [
   '0.2.1',
   '0.2.2-rc.4',
   '0.3.0-alpha.1',
   '0.3.0-rc.3',
+  '0.4.0-alpha.3',
   '0.4.0-rc.1',
-  '0.4.0',
+  '0.5.0-rc.1',
+  '0.5.0',
   '1.0.0'
 ]
 
@@ -36,6 +38,12 @@ test('npm semver excludes earlier 0.2.3 alphas even though DSH includePrerelease
 
 test('the stable 0.3 line is covered for future patch releases', () => {
   for (const version of ['0.3.0', '0.3.1', '0.3.9']) {
+    assert.equal(semver.satisfies(version, pkg.engines.dsh), true, version)
+  }
+})
+
+test('the stable 0.4 line is covered for future patch releases', () => {
+  for (const version of ['0.4.0', '0.4.1', '0.4.9']) {
     assert.equal(semver.satisfies(version, pkg.engines.dsh), true, version)
   }
 })

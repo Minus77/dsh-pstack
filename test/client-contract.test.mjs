@@ -502,6 +502,7 @@ test('DSH 0.4 layout fills the view and reaches under the composer without the r
   const tree = view.renderTree(playbookFixture())
   const root = tree
   assert.equal('data-conversation-composer-overlay' in root.props, false)
+  assert.equal(root.props['data-pstack-root'], '')
   const style = root.props.style
   assert.equal(style.display, 'flex')
   assert.equal(style.flexDirection, 'column')
@@ -523,6 +524,7 @@ test('DSH 0.2.2-0.3.x keeps the composer overlay opt-in and the full-height root
     const tree = view.renderTree(playbookFixture())
     const root = tree
     assert.equal(root.props['data-conversation-composer-overlay'], '', releaseVersion)
+    assert.equal(root.props['data-pstack-root'], '', releaseVersion)
     const style = root.props.style
     assert.equal(style.height, '100%', releaseVersion)
     assert.equal(style.flex, undefined, releaseVersion)

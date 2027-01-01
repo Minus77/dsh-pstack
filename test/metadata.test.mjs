@@ -13,7 +13,8 @@ const readmeEn = read('README_en.md')
 test('package description and both locale descriptions stay in sync', () => {
   assert.equal(pkg.description, `${zh.meta.description} · ${en.meta.description}`)
   assert.ok(pkg.description.includes('0.2.2-rc.5'))
-  assert.ok(pkg.description.includes('0.3.0-rc.5'))
+  assert.ok(pkg.description.includes('0.4.0-rc.2'))
+  assert.ok(!pkg.description.includes('0.3.0-rc.5'))
 })
 
 test('every declared screenshot exists and is shown in both READMEs', () => {

@@ -650,8 +650,8 @@ window.__ModuleLoader__.load({
       const runningChildren = children.filter(child => child.running).length
       const legacyOverlay = usesLegacyComposerOverlay()
       const rootProps = legacyOverlay
-        ? { style: css.rootLegacy, 'data-conversation-composer-overlay': '' }
-        : { style: css.rootModern }
+        ? { style: css.rootLegacy, 'data-conversation-composer-overlay': '', 'data-pstack-root': '' }
+        : { style: css.rootModern, 'data-pstack-root': '' }
 
       return h('div', rootProps, [
         h('div', { key: 'scroll', style: css.scroll }, [

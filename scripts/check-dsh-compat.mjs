@@ -12,10 +12,16 @@
  *      still declares the provider contract this bundle implements.
  *   3. Dynamic: mount `lib/index.js` into a stand-in registry and read every
  *      skill back through `list()` + `get()`.
- *   4. The client-session contract the tab reads (`byId`, `projectionsBySession`,
- *      `refreshProjections`, `useSessions`) still exists in the installed DSH.
- *   5. Every host row and every preset plugin row validates against its
- *      installed plugin's own `Config` schema.
+ *   4. The client contract the tab reads (`byId`, `projectionsBySession`,
+ *      `refreshProjections`, `binding`, `useSessions`, `useProjection`,
+ *      `useSession`, locale, `conversation.view` slot and module loader).
+ *   5. The composer-overlay layout matches the release: 0.2.2-0.3.x still
+ *      honours `data-conversation-composer-overlay`; 0.4.0+ ships the
+ *      flex/negative-margin View and the client selects it from the boot
+ *      release.
+ *   6. The Host projection, tool-subagent and spawn contracts, and every host
+ *      and preset row (including the `@deepseek-ai/dsh-agent-preset` rows)
+ *      validate against its installed plugin's own `Config` schema.
  *
  * Exits non-zero when any check fails, so a DSH upgrade can be re-verified
  * with one command.
@@ -24,8 +30,7 @@
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { dirname } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import semver from 'semver'
 
@@ -60,6 +65,26 @@ if (!dshDir) {
   process.exit(2)
 }
 
+const scopeDir = dirname(dshDir)
+function installedSource(packageName, candidates) {
+  for (const candidate of candidates) {
+    const file = join(scopeDir, packageName, candidate)
+    if (existsSync(file)) return readFileSync(file, 'utf8')
+  }
+  return ''
+}
+function requireSource(label, packageName, candidates, markers) {
+  const source = installedSource(packageName, candidates)
+  if (!source) {
+    problems.push(`cannot read ${label} (${packageName}: ${candidates.join(' | ')})`)
+    return ''
+  }
+  for (const marker of markers) {
+    if (!source.includes(marker)) problems.push(`${label} no longer exposes ${JSON.stringify(marker)}`)
+  }
+  return source
+}
+
 // ---- 1. version range ------------------------------------------------------
 const dshVersion = JSON.parse(readFileSync(join(dshDir, 'package.json'), 'utf8')).version
 const npmRange = semver.satisfies(dshVersion, pkg.engines.dsh)
@@ -69,9 +94,11 @@ if (!npmRange || !dshRange) {
 } else {
   notes.push(`DSH ${dshVersion} satisfies engines.dsh ${pkg.engines.dsh} under npm and DSH semver rules`)
 }
+// 0.4.0-alpha.2 replaced the composer-overlay opt-in with the flex View layout.
+const modernClient = semver.satisfies(dshVersion, '>=0.4.0-rc.2', { includePrerelease: true })
 
 // ---- 2. provider contract --------------------------------------------------
-const skillPkgDir = join(dshDir, '..', 'dsh-skill')
+const skillPkgDir = join(scopeDir, 'dsh-skill')
 let skillSource = ''
 for (const candidate of ['src/index.ts', 'lib/index.js']) {
   try {
@@ -106,49 +133,125 @@ else {
   const expected = Number((/--expect (\d+)/.exec(` ${process.argv.join(' ')}`) ?? [])[1] ?? 60)
   if (candidates.length !== expected) problems.push(`provider listed ${candidates.length} skills, expected ${expected}`)
   for (const candidate of candidates) {
-    const definition = await provider.get(candidate, { cwd: pkgRoot, signal })
+    const definition = await provider.get(candidate, { signal, cwd: pkgRoot })
     if (!definition?.content?.trim()) problems.push(`${candidate.name}: empty body through get()`)
   }
   notes.push(`provider lists ${candidates.length} skills and loads every body`)
 }
 
-// ---- 4. client-session contract -------------------------------------------
-const scopeDir = dirname(dshDir)
-function installedSource(packageName, candidates) {
-  for (const candidate of candidates) {
-    const file = join(scopeDir, packageName, candidate)
-    if (existsSync(file)) return readFileSync(file, 'utf8')
+// ---- 4. client contract ----------------------------------------------------
+requireSource(
+  '@deepseek-ai/dsh-api-session-controller client session service',
+  'dsh-api-session-controller',
+  ['src/client/sessions/service.ts', 'lib/index.js'],
+  ['byId', 'projectionsBySession', 'refreshProjections', 'binding(']
+)
+requireSource(
+  '@deepseek-ai/dsh-api-session-controller session contract',
+  'dsh-api-session-controller',
+  ['src/client/contract/sessions.ts', 'lib/index.js'],
+  ['refreshProjections(sessionId: SessionId)', 'binding(id: SessionId)']
+)
+requireSource(
+  '@deepseek-ai/dsh-client-ui-session source',
+  'dsh-client-ui-session',
+  ['src/client/index.ts', 'lib/index.js'],
+  ['useSessions', 'useProjection', 'useSession', 'sessionId', 'keyedHooks']
+)
+requireSource(
+  '@deepseek-ai/dsh-client-locale source',
+  'dsh-client-locale',
+  ['src/client/index.ts', 'lib/index.js'],
+  ['register(ns', 'bind(ns']
+)
+requireSource(
+  '@deepseek-ai/dsh-client-ui-conversation slot contract',
+  'dsh-client-ui-conversation',
+  ['src/client/contract/slots.ts', 'lib/client.js'],
+  ["'conversation.view'", 'ConvViewOwnerProps']
+)
+requireSource(
+  '@deepseek-ai/dsh-client-modules module loader',
+  'dsh-client-modules',
+  ['src/boot-graph.ts', 'src/index.ts', 'lib/index.js'],
+  ['__ModuleLoader__', 'load(']
+)
+notes.push('client contract exposes byId, projectionsBySession, refreshProjections, binding, useSessions, useProjection, useSession, sessionId, keyedHooks, locale, conversation.view slot and __ModuleLoader__')
+
+// ---- 5. composer-overlay layout contract ----------------------------------
+requireSource(
+  '@deepseek-ai/dsh-client-ui-conversation ConversationContent source',
+  'dsh-client-ui-conversation',
+  ['src/client/skeleton/ConversationContent.tsx', 'lib/client.js'],
+  ['--dsh-composer-height', 'data-conversation-scroll', 'data-composer-seat']
+)
+const conversationRootCss = requireSource(
+  '@deepseek-ai/dsh-client-ui-conversation ConversationRoot styles',
+  'dsh-client-ui-conversation',
+  ['src/client/skeleton/ConversationRoot.module.css', 'lib/client.js'],
+  []
+)
+if (modernClient) {
+  if (conversationRootCss.includes('data-conversation-composer-overlay')) {
+    problems.push('DSH 0.4 removed data-conversation-composer-overlay but ConversationRoot styles still reference it')
   }
-  return ''
-}
-const sessionServiceSource = installedSource('dsh-api-session-controller', [
-  'src/client/sessions/service.ts',
-  'lib/index.js'
-])
-const uiSessionSource = installedSource('dsh-client-ui-session', [
-  'src/client/index.ts',
-  'lib/index.js'
-])
-if (!sessionServiceSource) problems.push('cannot read @deepseek-ai/dsh-api-session-controller client session source')
-for (const marker of ['byId', 'projectionsBySession', 'refreshProjections', 'binding(']) {
-  if (sessionServiceSource && !sessionServiceSource.includes(marker)) {
-    problems.push(`@deepseek-ai/dsh-api-session-controller no longer exposes client marker ${marker}`)
+  requireSource(
+    '@deepseek-ai/dsh-client-ui-trajectory view styles',
+    'dsh-client-ui-trajectory',
+    ['src/client/views.module.css', 'lib/client.js'],
+    ['margin-block: 1px calc(-1 * var(--dsh-composer-height, 152px))', 'flex: 1 1 0', 'z-index: 1']
+  )
+  notes.push('composer overlay: 0.4 flex View layout; client selects it from __DSH_BOOT__.release')
+} else {
+  if (!conversationRootCss.includes('data-conversation-composer-overlay')) {
+    problems.push('DSH <0.4 conversation root styles no longer honour data-conversation-composer-overlay')
   }
+  requireSource(
+    '@deepseek-ai/dsh-client-ui-trajectory view styles',
+    'dsh-client-ui-trajectory',
+    ['src/client/views.module.css', 'lib/client.js'],
+    ['height: 100%']
+  )
+  notes.push('composer overlay: legacy data-conversation-composer-overlay layout for DSH 0.2.2-0.3.x')
 }
-if (!uiSessionSource) problems.push('cannot read @deepseek-ai/dsh-client-ui-session source')
-for (const marker of ['useSessions', 'sessionId']) {
-  if (uiSessionSource && !uiSessionSource.includes(marker)) {
-    problems.push(`@deepseek-ai/dsh-client-ui-session no longer supplies ${marker}`)
-  }
-}
-if (sessionServiceSource && uiSessionSource) {
-  notes.push('client session contract exposes byId, projectionsBySession, refreshProjections, binding, useSessions, sessionId')
+const clientSource = readFileSync(join(pkgRoot, 'client.js'), 'utf8')
+for (const marker of [
+  '__DSH_BOOT__',
+  'data-conversation-composer-overlay',
+  "marginBlock: '1px calc(-1 * var(--dsh-composer-height, 152px))'",
+  'calc(var(--dsh-composer-height, 152px) + 28px)',
+  'css.rootModern',
+  'css.rootLegacy'
+]) {
+  if (!clientSource.includes(marker)) problems.push(`client.js no longer declares ${JSON.stringify(marker)}`)
 }
 
-// ---- 5. host and preset rows ------------------------------------------------
+// ---- 6. host contracts -----------------------------------------------------
+requireSource(
+  '@deepseek-ai/dsh-session-projection source',
+  'dsh-session-projection',
+  ['src/index.ts', 'lib/index.js'],
+  ['stateSchema', 'stateVersion', 'viewSchema', 'summary']
+)
+requireSource(
+  '@deepseek-ai/dsh-tool-subagent source',
+  'dsh-tool-subagent',
+  ['src/index.ts', 'lib/index.js'],
+  ['agentPreset', 'allowedAgentPresets', 'agent_preset', 'maxDepth', 'modelSelection']
+)
+requireSource(
+  '@deepseek-ai/dsh-subagent-spawn-in-process source',
+  'dsh-subagent-spawn-in-process',
+  ['src/index.ts', 'lib/index.js'],
+  ['agentPreset', 'agentOptions', 'depthLimit']
+)
+notes.push('host contract exposes projection stateSchema/stateVersion/viewSchema, tool-subagent preset allowlist and spawn capabilities')
+
+// ---- 7. host and preset rows ------------------------------------------------
 // Schemastery validates a row's `config` when it activates: a missing field
 // installs cleanly and only throws when mounted, as `pstack_agent` once did
-// with "tool-fs-search: invalid config".
+// with "tool-fs-search: invalid config". `@deepseek-ai/dsh-agent-preset`
+// exports a default class whose static `Config` holds the schema.
 const { parse: parseYaml } = await import('yaml')
 const { createRequire } = await import('node:module')
 const { pathToFileURL } = await import('node:url')
@@ -169,28 +272,48 @@ async function validateRow(owner, plugin) {
     return
   }
   const module = await import(pathToFileURL(entry).href)
-  if (typeof module.Config !== 'function') return
+  const Config = typeof module.Config === 'function' ? module.Config : module.default?.Config
+  if (typeof Config !== 'function') {
+    problems.push(`${owner}/${plugin.id}: ${plugin.name} exports no Config schema to validate`)
+    return
+  }
   try {
-    module.Config(plugin.config ?? {})
+    Config(plugin.config ?? {})
     validatedRows += 1
   } catch (error) {
     const detail = String(error?.message ?? error).split('\n').map((line) => line.trim()).filter(Boolean)
     problems.push(`${owner}/${plugin.id} (${plugin.name}): ${detail.join(' ')}`)
   }
 }
+let presetDefinitionCheck = null
+try {
+  const registryEntry = resolveFromDsh.resolve('@deepseek-ai/dsh-agent-preset-registry')
+  presetDefinitionCheck = (await import(pathToFileURL(registryEntry).href)).entryListProblem
+} catch {
+  presetDefinitionCheck = null
+}
 for (const row of hostRows) {
   if (typeof row?.name !== 'string' || typeof row?.id !== 'string') continue
   await validateRow('patch', row)
   if (row.name === '@deepseek-ai/dsh-agent-preset') {
     for (const plugin of row?.config?.plugins ?? []) await validateRow(row.id, plugin)
+    if (typeof presetDefinitionCheck === 'function') {
+      let issue
+      try {
+        issue = presetDefinitionCheck(row.config?.plugins ?? [])
+      } catch (error) {
+        issue = String(error?.message ?? error)
+      }
+      if (issue) problems.push(`${row.id}: preset definition is invalid: ${typeof issue === 'string' ? issue : JSON.stringify(issue)}`)
+    }
   }
 }
 notes.push(`validated ${validatedRows} host and preset plugin row(s) against their schemas`)
 
+for (const note of notes) console.log(`ok ${note}`)
 if (problems.length > 0) {
   for (const problem of problems) console.error(`FAIL ${problem}`)
   console.error(`\n${problems.length} compatibility problem(s)`)
   process.exit(1)
 }
-for (const note of notes) console.log(`ok ${note}`)
 console.log('ok: DSH compatibility checks passed')
